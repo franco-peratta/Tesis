@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router-dom"
-import { Card, Avatar, Typography, Button } from "antd"
+import { Card, Avatar, Typography, Button, Spin } from "antd"
 import { UserOutlined, EditOutlined } from "@ant-design/icons"
 import { useEffect, useState } from "react"
+import { ErrorState } from "../components/ErrorState"
 import { useAuth } from "../hooks/useAuth"
 import { getPatientById } from "./handler"
 import { Patient } from "./model"
@@ -12,16 +13,29 @@ export const Profile = () => {
 	const { user } = useAuth()
 	const navigate = useNavigate()
 	const [patient, setPatient] = useState<Patient | null>(null)
+	const [loadError, setLoadError] = useState<string>()
+	const [attempt, setAttempt] = useState(0)
 
 	useEffect(() => {
 		if (user)
 			getPatientById(user.id)
 				.then(({ data }) => setPatient(data))
-				.catch((err) => console.log(err))
-	}, [user])
+				.catch((err) => setLoadError(err.message))
+	}, [user, attempt])
 
-	if (!user) return <div>Loading...</div>
-	if (!patient) return <div>Oops...</div>
+	if (loadError)
+		return (
+			<ErrorState
+				title="No se pudo cargar su perfil"
+				message={loadError}
+				onRetry={() => {
+					setLoadError(undefined)
+					setAttempt((n) => n + 1)
+				}}
+			/>
+		)
+	if (!user || !patient)
+		return <Spin size="large" style={{ display: "block", margin: "2em auto" }} />
 
 	return (
 		<div

@@ -6,6 +6,7 @@ import { AppointmentCard } from "./AppointmentCard"
 import { getAppointmentsByPatientId } from "./handler"
 import { useAuth } from "../hooks/useAuth"
 import { useNavigate } from "react-router-dom"
+import { ErrorState } from "../components/ErrorState"
 
 const { Title, Text } = Typography
 
@@ -13,20 +14,33 @@ export const Appointments = () => {
 	const { user } = useAuth()
 	const [appointments, setAppointments] = useState<Appointment[]>([])
 	const [loading, setLoading] = useState(false)
+	const [loadError, setLoadError] = useState<string>()
 
 	const navigate = useNavigate()
 
-	useEffect(() => {
+	const load = () => {
 		setLoading(true)
+		setLoadError(undefined)
 		getAppointmentsByPatientId(user.id)
 			.then((res) => {
 				setAppointments(res.data)
 			})
-			.catch(console.error)
+			.catch((e) => setLoadError(e.message))
 			.finally(() => setLoading(false))
-	}, [])
+	}
+
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	useEffect(load, [])
 
 	if (loading) return <Spin size="large" style={{ display: "block", margin: "2em auto" }} />
+	if (loadError)
+		return (
+			<ErrorState
+				title="No se pudieron cargar sus turnos"
+				message={loadError}
+				onRetry={load}
+			/>
+		)
 
 	return (
 		<>
@@ -61,7 +75,7 @@ export const Appointments = () => {
 						</Col>
 					))
 				) : (
-					<Empty description={<Text>No hay turnos</Text>} style={{ marginTop: 50 }} />
+					<Empty description={<Text>Todavía no tiene turnos. Puede pedir uno con "Crear turno".</Text>} style={{ marginTop: 50 }} />
 				)}
 			</Row>
 		</>

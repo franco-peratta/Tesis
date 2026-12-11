@@ -148,8 +148,7 @@ const EmrModal = ({ visible, patient, onOk, onCancel }: ModalProps) => {
         successNotification("Historia clinica actualizada con exito")
       })
       .catch((e) => {
-        errorNotification("Error al actualizar la historia clinica")
-        console.error(e)
+        errorNotification(`No se pudo guardar la historia clínica: ${e.message}`)
       })
   }
 

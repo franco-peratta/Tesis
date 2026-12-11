@@ -33,20 +33,20 @@ export const PatientForm = (_props: {}) => {
         try {
           await addPatient({
             ...values,
-            dob: values.dob.format("DD/MM/YYYY"),
+            // Mismo formato que el registro de la app del paciente.
+            dob: values.dob.format("YYYY-MM-DD"),
             emr: ""
           })
           setLoading(false)
           successNotification("Paciente agregado correctamente")
           navigate(toPatients())
         } catch (error: any) {
-          errorNotification(error?.message)
+          errorNotification(`No se pudo crear el paciente: ${error?.message}`)
           setLoading(false)
         }
       })
-      .catch((e) => {
-        console.error(e)
-        errorNotification("Error al añadir un paciente nuevo")
+      .catch(() => {
+        // El formulario ya marca los campos incompletos.
         setLoading(false)
       })
   }
@@ -66,7 +66,7 @@ export const PatientForm = (_props: {}) => {
         <Form.Item
           name="name"
           label="Nombre completo"
-          rules={[{ required: true, message: "Por favor, ingrese su nombre" }]}
+          rules={[{ required: true, message: "Ingrese el nombre del paciente" }]}
         >
           <Input allowClear size="large" placeholder="Nombre" />
         </Form.Item>
@@ -76,7 +76,7 @@ export const PatientForm = (_props: {}) => {
           rules={[
             {
               required: true,
-              message: "Por favor, ingrese su DNI"
+              message: "Ingrese el DNI del paciente"
             }
           ]}
         >
@@ -88,11 +88,11 @@ export const PatientForm = (_props: {}) => {
           rules={[
             {
               type: "email",
-              message: "La direccion de correo electrónico no es válida"
+              message: "El email no es válido"
             },
             {
               required: true,
-              message: "Por favor, ingrese su direccion de correo electrónico"
+              message: "Ingrese el email del paciente"
             }
           ]}
         >
@@ -104,7 +104,7 @@ export const PatientForm = (_props: {}) => {
           rules={[
             {
               required: true,
-              message: "Por favor, ingrese su número de telefono"
+              message: "Ingrese el teléfono del paciente"
             }
           ]}
         >

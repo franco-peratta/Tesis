@@ -31,7 +31,10 @@ export const EditProfile = () => {
 
 	useEffect(() => {
 		if (user) {
-			getPatientById(user.id).then(({ data }) => {
+			getPatientById(user.id).catch((e) => {
+				errorNotification("No se pudo cargar su perfil", e.message)
+				throw e
+			}).then(({ data }) => {
 				setPatient(data)
 				form.setFieldsValue({
 					name: data.name,
@@ -56,8 +59,9 @@ export const EditProfile = () => {
 			successNotification("Exito", "Se ha actualizado el perfil correctamente")
 			navigate("/profile")
 		} catch (err) {
-			console.log(err)
-			errorNotification("Error", "No se ha podido actualizar el perfil")
+			// Si faltan campos, el formulario ya los marca.
+			if (err instanceof Error)
+				errorNotification("No se pudo actualizar el perfil", err.message)
 		}
 	}
 
@@ -78,8 +82,8 @@ export const EditProfile = () => {
 					label="Email"
 					name="email"
 					rules={[
-						{ required: true, message: "Please enter your email" },
-						{ type: "email", message: "Please enter a valid email" }
+						{ required: true, message: "Ingrese su email" },
+						{ type: "email", message: "Ingrese un email válido" }
 					]}
 					validateStatus={errors.email ? "error" : undefined}
 					help={errors.email}
@@ -87,60 +91,56 @@ export const EditProfile = () => {
 					<Input
 						disabled
 						prefix={<MailOutlined />}
-						placeholder="Enter your email"
+						placeholder="Email"
 					/>
 				</Form.Item>
 				<Form.Item
 					label="Name"
 					name="name"
-					rules={[{ required: true, message: "Please enter your name" }]}
+					rules={[{ required: true, message: "Ingrese su nombre" }]}
 					validateStatus={errors.name ? "error" : undefined}
 					help={errors.name}
 				>
-					<Input prefix={<UserOutlined />} placeholder="Enter your name" />
+					<Input prefix={<UserOutlined />} placeholder="Nombre y apellido" />
 				</Form.Item>
 
 				<Form.Item
 					label="DNI"
 					name="dni"
 					rules={[
-						{ required: true, message: "Please enter your dni" },
-						{ min: 5, message: "Please enter a valid dni" }
+						{ required: true, message: "Ingrese su DNI" },
+						{ min: 5, message: "Ingrese un DNI válido" }
 					]}
 					validateStatus={errors.dni ? "error" : undefined}
 					help={errors.dni}
 				>
-					<Input prefix={<IdcardOutlined />} placeholder="Enter your dni" />
+					<Input prefix={<IdcardOutlined />} placeholder="DNI" />
 				</Form.Item>
 				<Form.Item
 					label="Número de telefono"
 					name="phoneNumber"
 					rules={[
-						{ required: false, message: "Please enter your phone number" },
-						{ min: 5, message: "Please enter a valid phone number" }
+						{ required: false, message: "Ingrese su teléfono" },
+						{ min: 5, message: "Ingrese un teléfono válido" }
 					]}
 					validateStatus={errors.phoneNumber ? "error" : undefined}
 					help={errors.phoneNumber}
 				>
 					<Input
 						prefix={<PhoneOutlined />}
-						placeholder="Enter your phone number"
+						placeholder="Teléfono"
 					/>
 				</Form.Item>
 				<Form.Item
 					label="Fecha de nacimiento"
 					name="dob"
 					rules={[
-						{ required: true, message: "Please enter your date of birth" }
+						{ required: true, message: "Ingrese su fecha de nacimiento" }
 					]}
 					validateStatus={errors.dob ? "error" : undefined}
 					help={errors.dob}
 				>
-					<DatePicker
-						onChange={(a, b) => {
-							console.log(a, b)
-						}}
-					/>
+					<DatePicker format="DD/MM/YYYY" />
 				</Form.Item>
 				<Form.Item>
 					<div style={{ display: "flex", gap: "1em" }}>

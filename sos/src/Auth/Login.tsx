@@ -51,16 +51,21 @@ export const LoginPage = () => {
             signin(data.token, data.user)
           })
           .catch((err) => {
-            console.error({ err })
-            errorNotification("Datos inválidos")
+            // 401: credenciales; 429: demasiados intentos; 0: sin conexión.
+            const status = (err as { status?: number })?.status
+            errorNotification(
+              status === 401
+                ? "Email o contraseña incorrectos"
+                : err?.message || "No se pudo iniciar sesión"
+            )
           })
           .finally(() => {
             setLoading(false)
           })
       })
-      .catch((err) => {
+      .catch(() => {
+        // El formulario ya marca los campos incompletos.
         setLoading(false)
-        console.error(err)
       })
   }
 

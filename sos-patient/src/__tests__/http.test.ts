@@ -65,4 +65,42 @@ describe('http client', () => {
     )
     await expect(http('GET', '/missing')).rejects.toThrow('Not found')
   })
+
+  it("uses the { error } message the backend sends on auth and permission errors", async () => {
+    fetchMock.mockResolvedValue(makeErrorResponse(403, { error: "No autorizado" }))
+    await expect(http("GET", "/patient")).rejects.toThrow("No autorizado")
+  })
+
+  it("exposes the HTTP status on the thrown error", async () => {
+    fetchMock.mockResolvedValue(makeErrorResponse(409, { msg: "Ese horario ya está ocupado" }))
+    await expect(http("POST", "/appointment")).rejects.toMatchObject({ status: 409 })
+  })
+
+  it("clears the session and goes to /login on 401", async () => {
+    const assign = vi.fn()
+    vi.stubGlobal("location", { ...window.location, assign })
+    document.cookie = "token=old.jwt; path=/"
+    document.cookie = "user=abc; path=/"
+    fetchMock.mockResolvedValue(makeErrorResponse(401, { error: "Authentication failed" }))
+
+    await expect(http("GET", "/patient/1")).rejects.toThrow()
+
+    expect(document.cookie).not.toContain("token=old.jwt")
+    expect(document.cookie).not.toContain("user=abc")
+    expect(assign).toHaveBeenCalledWith("/login")
+  })
+
+  it("does not redirect when the login itself answers 401", async () => {
+    const assign = vi.fn()
+    vi.stubGlobal("location", { ...window.location, assign })
+    fetchMock.mockResolvedValue(makeErrorResponse(401, { error: "Credenciales Incorrectas" }))
+
+    await expect(http("POST", "/auth/login")).rejects.toMatchObject({ status: 401 })
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("explains network failures instead of a generic error", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    await expect(http("GET", "/provider")).rejects.toThrow("No se pudo conectar con el servidor")
+  })
 })

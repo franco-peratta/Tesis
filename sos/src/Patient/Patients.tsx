@@ -6,6 +6,7 @@ import { Patient } from "./model"
 import { useNavigate } from "react-router-dom"
 import { toPatients, toPatientsCreate } from "./routes"
 import { getPatients } from "./Handler"
+import { ErrorState } from "../components/ErrorState"
 
 // See EditableTable in https://ant.design/components/table/
 
@@ -15,6 +16,7 @@ const { Title, Link } = Typography
 export const Patients = () => {
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<Patient[]>()
+  const [loadError, setLoadError] = useState<string>()
   const [filter, setFilter] = useState("")
   const [columns, setColumns] = useState<
     {
@@ -27,12 +29,16 @@ export const Patients = () => {
 
   const navigate = useNavigate()
 
-  useEffect(() => {
-    getPatients().then((res) => {
-      setData(res.data)
-      setLoading(false)
-    })
-  }, [])
+  const load = () => {
+    setLoading(true)
+    setLoadError(undefined)
+    getPatients()
+      .then((res) => setData(res.data))
+      .catch((e) => setLoadError(e.message))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(load, [])
 
   useEffect(() => {
     const columnsSchema = [
@@ -68,6 +74,17 @@ export const Patients = () => {
     item.name.toLowerCase().includes(filter.toLowerCase())
   )
 
+  if (loadError)
+    return (
+      <Bubble>
+        <ErrorState
+          title="No se pudieron cargar los pacientes"
+          message={loadError}
+          onRetry={load}
+        />
+      </Bubble>
+    )
+
   return (
     <Bubble>
       <Space size="large" direction="vertical" style={{ width: "100%" }}>
@@ -100,6 +117,11 @@ export const Patients = () => {
           dataSource={filteredData}
           columns={columns}
           loading={loading}
+          locale={{
+            emptyText: filter
+              ? `Ningún paciente coincide con "${filter}"`
+              : "Todavía no hay pacientes registrados"
+          }}
         />
       </Space>
     </Bubble>

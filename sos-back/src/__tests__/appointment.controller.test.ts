@@ -35,7 +35,7 @@ const patient = { id: 1, role: 'patient' }
 const otherPatient = { id: 5, role: 'patient' }
 const provider = { id: 2, role: 'provider' }
 const admin = { id: 3, role: 'admin' }
-const appointment = { id: 'a1', patientId: 1, providerId: 2, date: '2026-12-20', time: '10:00' }
+const appointment = { id: 'a1', patientId: 1, providerId: 2, date: '2026-12-20', time: '10:00', status: 'espera' }
 
 const makeRes = () => ({
   status: jest.fn().mockReturnThis(),
@@ -152,6 +152,23 @@ describe('updateAppointmentStatus', () => {
     await updateAppointmentStatus(req, res as any)
 
     expect(res.status).toHaveBeenCalledWith(403)
+    expect(mockPrisma.appointment.update).not.toHaveBeenCalled()
+  })
+
+  it('lets the patient mark it in progress when joining the call', async () => {
+    const req = { params: { id: 'a1' }, body: { status: 'en_progreso' }, user: patient } as unknown as Request
+    await updateAppointmentStatus(req, makeRes() as any)
+
+    expect(mockPrisma.appointment.update).toHaveBeenCalled()
+  })
+
+  it('does not let the patient reopen a cancelled appointment', async () => {
+    mockPrisma.appointment.findUnique.mockResolvedValue({ ...appointment, status: 'cancelado' })
+    const req = { params: { id: 'a1' }, body: { status: 'en_progreso' }, user: patient } as unknown as Request
+    const res = makeRes()
+    await updateAppointmentStatus(req, res as any)
+
+    expect(res.status).toHaveBeenCalledWith(409)
     expect(mockPrisma.appointment.update).not.toHaveBeenCalled()
   })
 
