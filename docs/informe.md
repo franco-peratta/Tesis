@@ -344,7 +344,7 @@ CA-24 — Adaptación a dispositivos móviles. Se verificó la visualización en
 
 # Conclusiones y Trabajo a Futuro
 
-La telemedicina impulsada por la Medicina 4.0 ha sido una habilitadora clave para la medicina solidaria, mejorando significativamente la eficiencia del sistema de salud al reducir costos asociados con la atención médica tradicional y disminuir la necesidad de desplazamientos físicos. Esto ha permitido que SOS brinde servicios de atención médica accesibles, eficientes y de alta calidad, superando barreras geográficas y de acceso. Además, ha aumentado la capacidad de los profesionales de la salud para atender a un mayor número de pacientes en un tiempo más corto, mejorando la productividad y la capacidad de respuesta del sistema en general.
+La telemedicina impulsada por la Medicina 4.0 ha sido una habilitadora clave para la medicina solidaria, mejorando significativamente la eficiencia del sistema de salud al reducir costos asociados con la atención médica tradicional y disminuir la necesidad de desplazamientos físicos. El sistema desarrollado en este trabajo deja a SOS en condiciones de ofrecer atención médica accesible y gratuita, superando barreras geográficas y de acceso. Al automatizar la coordinación de turnos, permitiría además que los profesionales atiendan a un mayor número de pacientes sin depender de la intermediación administrativa, mejorando la capacidad de respuesta de la organización.
 
 ### Comparación con las soluciones existentes
 
@@ -399,9 +399,9 @@ A futuro se contemplan dos alternativas: por un lado, el autoalojamiento de un s
 
 Como se documentó en el caso de prueba CA-24, la app del paciente se adapta razonablemente a pantallas reducidas, pero la app del médico, dada su mayor complejidad funcional, no está optimizada para dispositivos móviles. Considerando que varios médicos voluntarios manifestaron interés en gestionar sus turnos desde el teléfono, esta adaptación se identifica como la mejora de interfaz de mayor prioridad.
 
-**Funcionalidades surgidas de la retroalimentación de los médicos**
+**Funcionalidades a incorporar**
 
-La encuesta realizada durante el beta testing arrojó pedidos concretos. Tres de ellos se implementaron antes de cerrar esta etapa y se detallan en la sección "Cambios implementados a partir de la retroalimentación"; los que se enumeran a continuación quedan como candidatos naturales para próximas versiones, ya sea por su alcance técnico o por requerir análisis previo:
+Durante el desarrollo se identificaron mejoras concretas. Tres de ellas se implementaron antes de cerrar esta etapa y se detallan en la sección "Cambios implementados antes de la encuesta"; las que se enumeran a continuación quedan como candidatos naturales para próximas versiones, ya sea por su alcance técnico o por requerir análisis previo:
 
 - **Adjuntos en la historia clínica:** posibilidad de incorporar archivos e imágenes —resultados de laboratorio, estudios de diagnóstico por imágenes— a la historia clínica electrónica del paciente. Requiere incorporar un servicio de almacenamiento de archivos.
 - **Recetas digitales:** emisión de recetas directamente desde la plataforma. Esta funcionalidad requiere un análisis normativo previo, ya que en Argentina las recetas electrónicas están reguladas por la Ley N° 27.553 y exigen firma digital y registro en plataformas habilitadas.
@@ -526,9 +526,9 @@ Médico 4 — Ginecología
 6. Buena
 7. La navegación entre pacientes y turnos se vuelve algo lenta cuando hay muchas citas cargadas. También sería muy útil poder emitir recetas digitales directamente desde la plataforma, ya que hoy en día es algo que los pacientes valoran mucho.
 
-### Cambios implementados a partir de la retroalimentación
+### Cambios implementados antes de la encuesta
 
-La retroalimentación recogida no se limitó a alimentar la lista de mejoras futuras: tres de los señalamientos se tradujeron en cambios concretos sobre el sistema antes de cerrar esta etapa. Se describen a continuación, junto con la causa técnica que los originó, porque ilustran el valor de someter el sistema a uso real antes de darlo por terminado.
+Antes de distribuir la encuesta, una revisión del sistema en condiciones de uso permitió detectar tres problemas, que se corrigieron antes de cerrar esta etapa. Se describen a continuación, junto con la causa técnica que los originó, porque ilustran el valor de revisar el sistema recorriendo sus flujos reales antes de darlo por terminado.
 
 **1. Historia clínica desactualizada al reabrir el panel de la videollamada**
 
@@ -540,13 +540,13 @@ La solución tuvo dos partes: el panel de la videollamada ahora refleja en su es
 
 **2. Plantilla de historia clínica accesible**
 
-El formato de texto libre fue el preferido, pero se señaló que un punto de partida ayudaría a organizar el registro las primeras veces. El sistema ya contaba con una plantilla —con datos del paciente, antecedentes, evolución y pendientes—, pero se aplicaba de manera implícita: solo se insertaba al guardar una historia clínica vacía, por lo que el profesional nunca la veía ofrecida como opción.
+El formato de texto libre da flexibilidad a cada profesional, pero no ofrece un punto de partida para organizar el registro las primeras veces que se usa. El sistema ya contaba con una plantilla —con datos del paciente, antecedentes, evolución y pendientes—, pero se aplicaba de manera implícita: solo se insertaba al guardar una historia clínica vacía, por lo que el profesional nunca la veía ofrecida como opción.
 
 El cambio consistió en exponerla mediante un botón explícito de inserción, habilitado únicamente cuando la historia clínica está vacía. Esa restricción es deliberada: evita que la plantilla sobreescriba contenido ya registrado, y mantiene la flexibilidad del texto libre para quien prefiera no usarla.
 
 **3. Configuración de horarios más clara**
 
-La definición de los horarios de atención resultó la pantalla menos intuitiva. La interfaz presentaba los controles sin explicar qué representaban las franjas ni cómo se relacionaban con los turnos que los pacientes pueden solicitar, y los botones para agregar y quitar franjas eran iconos sin etiqueta.
+Al recorrer la definición de los horarios de atención se identificó que era la pantalla menos autoexplicativa del sistema. La interfaz presentaba los controles sin explicar qué representaban las franjas ni cómo se relacionaban con los turnos que los pacientes pueden solicitar, y los botones para agregar y quitar franjas eran iconos sin etiqueta.
 
 Se incorporó un texto introductorio que explica que los pacientes solo pueden solicitar turnos dentro de las franjas definidas, que se admiten hasta cuatro franjas por día —para contemplar, por ejemplo, un turno de mañana y otro de tarde— y que los horarios se toman por hora completa. Los botones pasaron a estar etiquetados, el botón de agregar se deshabilita al alcanzar el límite en lugar de ignorar la acción en silencio, y los días sin franjas cargadas muestran una indicación que distingue el día deshabilitado del día habilitado pero sin horarios.
 
