@@ -3,5 +3,6 @@ import { AuthContext } from "./AuthContext"
 
 export function useAuth() {
   const { user, signin, signout } = useContext(AuthContext)
-  return { user, signin, signout }
+  const isAdmin = user?.role === "admin"
+  return { user, signin, signout, isAdmin }
 }

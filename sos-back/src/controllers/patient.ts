@@ -1,14 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express"
 import * as repo from "../repos/patient"
+import { isStaff, currentUser } from "../middlewares/auth"
+import { sendError } from "./errors"
 
 export const getAll = async (_req: Request, res: Response) => {
 	try {
 		const data = await repo.getAllPatients()
 		res.json({ data })
 	} catch (error) {
-		res.json({ msg: "Error, no se pudo traer los pacientes", error })
-		console.error(error)
+		sendError(res, error, "Error, no se pudo traer los pacientes")
 	}
 }
 
@@ -19,8 +19,7 @@ export const getPatientById = async (req: Request, res: Response) => {
 
 		res.json({ msg: "Paciente buscado con exito", data })
 	} catch (error) {
-		res.json({ msg: "Error, intente nuevamente", error })
-		console.error(error)
+		sendError(res, error, "Error, intente nuevamente")
 	}
 }
 
@@ -34,74 +33,78 @@ export const getPatientByIdWithAppointments = async (
 
 		res.json({ msg: "Paciente buscado con exito", data })
 	} catch (error) {
-		res.json({ msg: "Error, intente nuevamente", error })
-		console.error(error)
+		sendError(res, error, "Error, intente nuevamente")
 	}
 }
 
 export const addPatient = async (req: Request, res: Response) => {
-	const patient = req.body
+	const { email, name, dni, dob, phoneNumber, emr } = req.body
+
+	if (!email || !name || !dni || !dob) {
+		return res.status(400).json({ msg: "Faltan datos obligatorios" })
+	}
 
 	try {
-		const patientData = await repo.addPatient(patient)
+		// Sin contraseña: el paciente recibe la inicial de DEFAULT_PATIENT_PASSWORD.
+		const patientData = await repo.addPatient({
+			email,
+			password: "",
+			role: "patient",
+			name,
+			dni,
+			dob,
+			phoneNumber,
+			emr: emr || "",
+			created_at: new Date()
+		})
 		res.json({ msg: "Paciente agregado con exito", data: patientData.id })
-	} catch (error: any) {
-		if (error.code === "P2002" && error.meta?.target?.includes("email")) {
-			res.status(409).json({ msg: "El email ya existe", error })
-		} else {
-			res
-				.status(500)
-				.json({ msg: "Error inesperado. Intente de nuevo mas tarde", error })
-		}
-		console.error(error)
+	} catch (error) {
+		sendError(res, error, "Error inesperado. Intente de nuevo mas tarde")
 	}
 }
 
 export const updatePatient = async (req: Request, res: Response) => {
 	const patientId = parseInt(req.params.id)
-	const updatedPatient = req.body
+	const { name, dni, dob, phoneNumber, emr } = req.body
 
 	try {
-		const data = await repo.updatePatient(patientId, updatedPatient)
-		res.json({ msg: "Patient updated SUCCESSFULLY", data })
-	} catch (error: any) {
-		// Verifica si el error es por duplicidad de correo
-		if (error.code === "P2002" && error.meta?.target?.includes("email")) {
-			res.status(409).json({ msg: "Error: El email ya está en uso", error })
-		} else {
-			res
-				.status(500)
-				.json({ msg: "Error inesperado al actualizar el paciente", error })
-		}
-		console.error(error)
+		const data = await repo.updatePatient(patientId, {
+			name,
+			dni,
+			dob,
+			phoneNumber,
+			// La historia clínica solo la edita el personal: un paciente no puede
+			// modificar lo que registró su médico.
+			...(isStaff(currentUser(req)) ? { emr } : {})
+		})
+		res.json({ msg: "Paciente actualizado con exito", data })
+	} catch (error) {
+		sendError(res, error, "Error inesperado al actualizar el paciente")
 	}
 }
 
 export const updateEmr = async (req: Request, res: Response) => {
 	const patientId = parseInt(req.params.id)
 	const { emr } = req.body
-	console.error(emr)
+
+	if (typeof emr !== "string") {
+		return res.status(400).json({ msg: "Historia clínica inválida" })
+	}
 
 	try {
 		const data = await repo.updateEmr(patientId, emr)
 		res.json({ msg: "Informe del paciente actualizado con exito", data })
 	} catch (error) {
-		res
-			.status(500)
-			.json({ msg: "Error inesperado al actualizar el informe.", error })
-		console.error(error)
+		sendError(res, error, "Error inesperado al actualizar el informe.")
 	}
 }
 
 export const deletePatient = async (req: Request, res: Response) => {
 	const patientId = parseInt(req.params.id)
 	try {
-		const patient = await repo.deletePatient(patientId)
-		res.json({ msg: "Paciente eliminado con exito!", data: patient.id })
+		await repo.deletePatient(patientId)
+		res.json({ msg: "Paciente eliminado con exito!", data: patientId })
 	} catch (error) {
-		res
-			.status(500)
-			.json({ msg: "Error inesperado al eliminar el paciente", error })
-		console.error(error)
+		sendError(res, error, "Error inesperado al eliminar el paciente")
 	}
 }

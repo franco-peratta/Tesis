@@ -9,13 +9,15 @@ import {
   PlusOutlined,
   CalendarOutlined,
   IdcardOutlined,
-  MailOutlined
+  MailOutlined,
+  DeleteOutlined
 } from "@ant-design/icons"
 import { PatientWithAppointments } from "./model"
 import { statusColorMapping } from "../Appointments/model"
 import { Bubble } from "../components/Bubble"
 import { Loader } from "../components/Loader"
-import { getPatientByIdWithAppointments } from "./Handler"
+import { deletePatient, getPatientByIdWithAppointments } from "./Handler"
+import { useAuth } from "../Auth/useAuth"
 import { toPatients } from "./routes"
 import { errorNotification, successNotification } from "../Notification"
 import { updateEMR } from "../EMR/Handler"
@@ -38,6 +40,7 @@ export const PatientDetails = () => {
   const [loading, setIsLoading] = useState(true)
 
   const navigate = useNavigate()
+  const { isAdmin } = useAuth()
 
   useEffect(() => {
     if (id)
@@ -72,12 +75,34 @@ export const PatientDetails = () => {
     <Bubble>
       <div className="flex--space-between">
         <Title>{patient.name}</Title>
-        <CloseOutlined
-          style={{ fontSize: "1.5em" }}
-          onClick={() => {
-            navigate(toPatients())
-          }}
-        />
+        <Space size="large">
+          {isAdmin && (
+            <Popconfirm
+              title="¿Dar de baja al paciente? Se borran su historia clínica y sus turnos, y no se puede deshacer."
+              okText="Dar de baja"
+              okButtonProps={{ danger: true }}
+              cancelText="Cancelar"
+              onConfirm={() =>
+                deletePatient(patient.id)
+                  .then(() => {
+                    successNotification(`Se dio de baja a ${patient.name}`)
+                    navigate(toPatients())
+                  })
+                  .catch((e) => errorNotification(e.message))
+              }
+            >
+              <Button danger icon={<DeleteOutlined />}>
+                Dar de baja
+              </Button>
+            </Popconfirm>
+          )}
+          <CloseOutlined
+            style={{ fontSize: "1.5em" }}
+            onClick={() => {
+              navigate(toPatients())
+            }}
+          />
+        </Space>
       </div>
       <div className="card-container">
         <Tabs defaultActiveKey="1" type="card" size="large">

@@ -35,7 +35,9 @@ export const NewAppointment = () => {
   const queryParams = new URLSearchParams(location.search);
   const patientId = queryParams.get('patient');
 
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
+  // El médico crea turnos en su propia agenda; el administrador elige médico.
+  const ownId = isAdmin ? undefined : user.id
 
   const [idForm] = Form.useForm()
   const [detailsForm] = Form.useForm()
@@ -93,7 +95,7 @@ export const NewAppointment = () => {
 
   const getNewAppointmentSummary = () => {
     const patientId = idForm.getFieldsValue().patient
-    const providerId = detailsForm.getFieldsValue().medic || user.id
+    const providerId = detailsForm.getFieldsValue().medic || ownId
 
     const patient = patients?.find((p) => p.id === patientId)
     const provider = medics?.find((p) => p.id === providerId)
@@ -138,7 +140,7 @@ export const NewAppointment = () => {
   const disabledDates = (current: Moment) => {
     const disablePreviousDates = current && current < moment().startOf("day")
 
-    const id = detailsForm.getFieldValue("medic") || user.id
+    const id = detailsForm.getFieldValue("medic") || ownId
     const selectedMedic = medics?.find((m) => m.id === id)
 
     if (!selectedMedic) return disablePreviousDates
@@ -164,7 +166,7 @@ export const NewAppointment = () => {
       return
     }
 
-    const id = detailsForm.getFieldValue("medic") || user.id
+    const id = detailsForm.getFieldValue("medic") || ownId
     const selectedMedic = medics?.find((m) => m.id === id)
 
     if (!selectedMedic) return
@@ -190,7 +192,7 @@ export const NewAppointment = () => {
       }
     }
 
-    const { data: occupiedSlots } = await getOccupiedSlots(user.id, date)
+    const { data: occupiedSlots } = await getOccupiedSlots(String(selectedMedic.id), date)
 
     const hours = new Set()
     for (const slot of occupiedSlots) {
@@ -247,7 +249,7 @@ export const NewAppointment = () => {
     try {
       const appDto = {
         ...appointment,
-        providerId: appointment.providerId || user.id,
+        providerId: appointment.providerId || ownId,
         date: appointment.date.format("YYYY-MM-DD"),
         time: appointment.time.format("HH:mm")
       }
@@ -337,7 +339,8 @@ export const NewAppointment = () => {
               label="Especialista"
               rules={[
                 {
-                  required: false
+                  required: isAdmin,
+                  message: "Por favor, elija un especialista"
                 }
               ]}
             >
@@ -345,8 +348,8 @@ export const NewAppointment = () => {
                 showSearch
                 size="large"
                 style={{ width: 200 }}
-                defaultValue={user?.id}
-                disabled={!!user}
+                defaultValue={ownId}
+                disabled={!isAdmin}
                 placeholder="Especialista"
                 optionFilterProp="children"
                 filterOption={(input, option) => {

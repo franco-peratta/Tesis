@@ -11,6 +11,17 @@ const emailTemplateMapping = {
 
 type EmailType = keyof typeof emailTemplateMapping
 
+// Los datos (por ejemplo el nombre que el paciente escribe al registrarse) se
+// insertan en un HTML: sin escaparlos, alguien podía meter enlaces o marcado
+// en los correos que envía SOS.
+const escapeHtml = (value: unknown) =>
+	String(value)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;")
+
 // Create a Nodemailer transporter
 const transporter = nodemailer.createTransport({
 	service: "Gmail",
@@ -35,7 +46,9 @@ export function sendEmail(
 
 	if (data) {
 		Object.keys(data).forEach((key) => {
-			emailTemplate = emailTemplate.replace(`{{${key}}}`, data[key])
+			emailTemplate = emailTemplate
+				.split(`{{${key}}}`)
+				.join(escapeHtml(data[key]))
 		})
 	}
 

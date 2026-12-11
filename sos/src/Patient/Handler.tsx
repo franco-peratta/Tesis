@@ -20,3 +20,7 @@ export const addPatient = async (patient: Omit<Patient, "id">) => {
 export const updatePatient = async (patient: Partial<Patient>) => {
   return http<Patient>("PUT", `/patient/${patient.id}`, { params: patient })
 }
+
+export const deletePatient = async (id: number) => {
+  return http<number>("DELETE", `/patient/${id}`)
+}

@@ -10,19 +10,28 @@ import {
 	deletePatient,
 	getPatientByIdWithAppointments
 } from "../../controllers/patient"
+import {
+	ROLES,
+	requireRole,
+	requireStaffOrSelf
+} from "../../middlewares/auth"
 
-router.post("/", addPatient)
+const staff = requireRole(ROLES.provider, ROLES.admin)
 
-router.get("/:id", getPatientById)
+// Los médicos comparten el listado de pacientes (cualquier voluntario puede
+// atender a cualquiera). Un paciente solo accede a sus propios datos.
+router.post("/", staff, addPatient)
 
-router.get("/:id/appointments", getPatientByIdWithAppointments)
+router.get("/:id", requireStaffOrSelf, getPatientById)
 
-router.get("/", getAll)
+router.get("/:id/appointments", requireStaffOrSelf, getPatientByIdWithAppointments)
 
-router.put("/:id", updatePatient)
+router.get("/", staff, getAll)
 
-router.patch("/:id/emr", updateEmr)
+router.put("/:id", requireStaffOrSelf, updatePatient)
 
-router.delete("/:id", deletePatient)
+router.patch("/:id/emr", staff, updateEmr)
+
+router.delete("/:id", requireRole(ROLES.admin), deletePatient)
 
 export default router

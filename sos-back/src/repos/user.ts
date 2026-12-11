@@ -1,8 +1,6 @@
-import { PrismaClient } from "@prisma/client"
-import type { User, } from "@prisma/client"
+import type { User } from "@prisma/client"
 import bcrypt from "bcrypt"
-
-const prisma = new PrismaClient()
+import { prisma } from "../config/db"
 
 export const createUser = async (
 	email: string,

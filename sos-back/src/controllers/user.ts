@@ -2,6 +2,7 @@
 import { prisma } from "../config/db"
 import { Request, Response } from "express"
 import bcrypt from "bcrypt"
+import { sendError } from "./errors"
 
 // Campos que se pueden devolver al cliente. La contraseña nunca sale de la
 // base: antes se serializaba el registro completo, hashes incluidos.
@@ -17,8 +18,7 @@ export const getAll = async (req: Request, res: Response) => {
 		const data = await prisma.user.findMany({ select: publicUserFields })
 		res.json({ data })
 	} catch (error) {
-		res.json({ msg: "Error, no se pudieron obtener los usuarios", error })
-		console.error(error)
+		sendError(res, error, "Error, no se pudieron obtener los usuarios")
 	}
 }
 
@@ -34,8 +34,7 @@ export const getUserById = async (req: Request, res: Response) => {
 
 		res.json({ msg: "Usuario obtenido con éxito", data })
 	} catch (error) {
-		res.json({ msg: "Error, no se pudo obtener el usuario", error })
-		console.error(error)
+		sendError(res, error, "Error, no se pudo obtener el usuario")
 	}
 }
 
@@ -58,14 +57,8 @@ export const updateUser = async (req: Request, res: Response) => {
 			select: publicUserFields
 		})
 		res.json({ msg: "Usuario actualizado con éxito", data })
-	} catch (error: any) {
-		if (error.code === "P2002" && error.meta?.target?.includes("email")) {
-			res.status(409).json({ msg: "Error: El email ya está en uso", error })
-		} else {
-			res
-				.status(500)
-				.json({ msg: "Error, no se pudo actualizar el usuario", error })
-		}
+	} catch (error) {
+		sendError(res, error, "Error, no se pudo actualizar el usuario")
 	}
 }
 
