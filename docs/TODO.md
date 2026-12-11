@@ -17,9 +17,6 @@ Lista única de pendientes del proyecto: código, producción e informe.
 
 ## APPS
 
-- [ ] Recuperar la contraseña por email cuando el usuario la olvidó. Cambiarla
-      estando logueado ya se puede (perfil del paciente y del médico); para
-      recuperarla hoy hay que intervenir a mano.
 - [ ] Guía rápida de uso integrada en la app del médico, para quienes tienen
       menos familiaridad con la tecnología. (Pospuesta.)
 - [ ] Paginar los listados de pacientes y turnos. Toca backend y frontend.
@@ -115,7 +112,9 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
 - [x] Textos de antd en español en la app del médico, turnos del paciente
       ordenados, fechas legibles, tildes y capturas de pantalla (PR #10).
 - [x] Cambio de contraseña también desde el perfil del médico, tildes en el
-      login y descripción de las capturas.
+      login y descripción de las capturas (PR #11). Con el cambio desde el
+      perfil (paciente y médico) el tema de contraseñas se considera resuelto;
+      la recuperación por email queda fuera del alcance.
 
 ### Informe — consistencia informe ↔ código
 
