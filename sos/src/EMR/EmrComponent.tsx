@@ -151,7 +151,7 @@ export const EmrComponent: React.FC<EMRProps> = ({ initialMarkdown, onSave }) =>
             >
                 <Space direction="horizontal">
                     <SaveOutlined />
-                    Actualizar historia clinica
+                    Actualizar historia clínica
                 </Space>
             </Button>
         </div>

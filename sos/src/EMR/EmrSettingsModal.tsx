@@ -19,7 +19,7 @@ export const EmrSettingsModal = ({
 }: EmrSettingsProps) => {
   const [form] = Form.useForm()
 
-  const title = emr ? "Editar Historia Clinica" : "Nueva Historia Clinica"
+  const title = emr ? "Editar historia clínica" : "Nueva historia clínica"
 
   const disabledDates = (current: Moment) => {
     // Cannot select days before today

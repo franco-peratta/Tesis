@@ -36,6 +36,11 @@ function calculateAge(dob: string): number {
   return moment().diff(parsedDate, "years")
 }
 
+const formatDob = (dob: string) => {
+  const parsed = moment(dob, ["YYYY-MM-DD", "DD/MM/YYYY", moment.ISO_8601], true)
+  return parsed.isValid() ? parsed.locale("es").format("LL") : dob
+}
+
 type Props = {
   patientInfo: Patient
 }
@@ -71,7 +76,7 @@ export const RightPanel = ({
               <Title className="title" level={3}>{patientInfo.name}</Title>
               <Text type="secondary">{patientInfo.email}</Text>
               <Text className="dob">
-                Fecha de nacimiento: {patientInfo.dob} -{" "}
+                Fecha de nacimiento: {formatDob(patientInfo.dob)} -{" "}
                 {calculateAge(patientInfo.dob)} años
               </Text>
             </Space>
@@ -85,7 +90,7 @@ export const RightPanel = ({
                 block
                 onClick={() => setVisible(true)}
               >
-                <FileTextOutlined /> <>Historia Clinica</>
+                <FileTextOutlined /> <>Historia clínica</>
               </Button>
 
               <Button
@@ -145,7 +150,7 @@ const EmrModal = ({ visible, patient, onOk, onCancel }: ModalProps) => {
         // guardado en el estado local: de lo contrario, al reabrir el panel se
         // mostraba la version previa de la historia clinica.
         setEmrValue(res.data.emr)
-        successNotification("Historia clinica actualizada con exito")
+        successNotification("Historia clínica actualizada con éxito")
       })
       .catch((e) => {
         errorNotification(`No se pudo guardar la historia clínica: ${e.message}`)
@@ -155,7 +160,7 @@ const EmrModal = ({ visible, patient, onOk, onCancel }: ModalProps) => {
   const ModalTitle = () => (
     <div style={{ display: "flex", justifyContent: "space-between" }}>
       <Title level={4} style={{ margin: 0 }}>
-        Historia Clinica
+        Historia clínica
       </Title>
     </div>
   )

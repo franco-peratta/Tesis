@@ -34,7 +34,7 @@ export function Page() {
 						Salud Online Solidaria
 					</Link>
 				</strong>{" "}
-				©2025
+				©{new Date().getFullYear()}
 			</Footer>
 		</div>
 	)
