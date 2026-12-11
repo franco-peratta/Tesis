@@ -6,14 +6,9 @@ Lista única de pendientes del proyecto: código, producción e informe.
 
 ## PRUEBAS CON MÉDICOS Y ENCUESTA
 
-- [ ] Cargar las cuentas de los médicos en `sos-back/prisma/dev.db` y
-      commitearlas: es la única forma de que sobrevivan a un redeploy, porque
-      el free tier de Render restaura el disco desde el repo en cada deploy.
-      Las contraseñas van en `.env`, nunca en el repo, que es público.
-- [ ] **No subir nada a `main` mientras duren las pruebas.** Cada deploy
-      borra lo que cargaron los médicos y cierra las sesiones.
-- [ ] Pruebas de usabilidad con los médicos (hay un médico genérico de prueba:
-      `medico.prueba@mail.com`, contraseña en `.env`).
+- [ ] Pruebas de usabilidad y encuesta con los médicos (las hace Franco). Usan
+      todos la cuenta genérica `medico.prueba@mail.com` (contraseña en `.env`).
+      Cuando estén los resultados, cargarlos en el informe (ítems siguientes).
 - [ ] Reemplazar los resultados ficticios de la sección "Resultados de la
       Encuesta" del informe por las respuestas reales.
 - [ ] Ídem con el borrador ficticio de la entrevista a Marco Zani.
@@ -104,7 +99,9 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       baja que funciona y password inicial de pacientes fuera del código.
 - [x] Historia clínica desactualizada en la videollamada, plantilla con botón
       explícito y configuración de horarios más clara (PR #5).
-- [x] Médico genérico para las pruebas de usabilidad (PR #6).
+- [x] Médico genérico para las pruebas de usabilidad (PR #6). Es la cuenta que
+      usan todos los médicos en las pruebas, así que no hace falta cargar
+      cuentas individuales.
 - [x] Rol de administrador con permisos por rol, dentro de la app del médico:
       gestión de médicos, turnos de todos y estadísticas globales. Además:
       registro público solo de pacientes, JWT con secreto obligatorio y HS512,
