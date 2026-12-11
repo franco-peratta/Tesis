@@ -1,7 +1,7 @@
 import { Request } from 'express'
 import bcrypt from 'bcrypt'
 import { prisma } from '../config/db'
-import { deleteUser, getUserById, updateUser } from '../controllers/user'
+import { changePassword, deleteUser, getUserById, updateUser } from '../controllers/user'
 
 jest.mock('../config/db', () => ({
   prisma: {
@@ -53,21 +53,19 @@ describe('getUserById controller', () => {
 describe('updateUser controller', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('hashes the password instead of storing it as plain text', async () => {
+  it('ignores a password: it can only change through changePassword', async () => {
     const req = {
       params: { id: '1' },
       body: { email: 'doc@sos.com', password: 'nueva-pass' },
     } as unknown as Request
     const res = makeRes()
-    mockHash.mockResolvedValue('hashed-pass' as never)
     mockPrisma.user.update.mockResolvedValue({ id: 1, email: 'doc@sos.com' })
 
     await updateUser(req, res as any)
 
     const { data } = mockPrisma.user.update.mock.calls[0][0]
-    expect(mockHash).toHaveBeenCalledWith('nueva-pass', 10)
-    expect(data.password).toBe('hashed-pass')
-    expect(data.password).not.toBe('nueva-pass')
+    expect('password' in data).toBe(false)
+    expect(mockHash).not.toHaveBeenCalled()
   })
 
   it('ignores role so a patient cannot promote itself to provider', async () => {
@@ -97,6 +95,65 @@ describe('updateUser controller', () => {
     const { data } = mockPrisma.user.update.mock.calls[0][0]
     expect('password' in data).toBe(false)
     expect(mockHash).not.toHaveBeenCalled()
+  })
+})
+
+describe('changePassword controller', () => {
+  const mockCompare = bcrypt.compare as jest.MockedFunction<typeof bcrypt.compare>
+  const call = async (body: unknown) => {
+    const req = { params: { id: '1' }, body } as unknown as Request
+    const res = makeRes()
+    await changePassword(req, res as any)
+    return res
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPrisma.user.findUniqueOrThrow.mockResolvedValue({ id: 1, password: 'hash-actual' })
+  })
+
+  it('stores the new password hashed when the current one matches', async () => {
+    mockCompare.mockResolvedValue(true as never)
+    mockHash.mockResolvedValue('hash-nuevo' as never)
+
+    const res = await call({ currentPassword: 'vieja-123', newPassword: 'nueva-1234' })
+
+    expect(mockCompare).toHaveBeenCalledWith('vieja-123', 'hash-actual')
+    expect(mockPrisma.user.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { password: 'hash-nuevo' },
+    })
+    expect(res.status).not.toHaveBeenCalled()
+  })
+
+  it('rejects a wrong current password with 400, not 401, and changes nothing', async () => {
+    mockCompare.mockResolvedValue(false as never)
+
+    const res = await call({ currentPassword: 'otra-cosa', newPassword: 'nueva-1234' })
+
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(mockPrisma.user.update).not.toHaveBeenCalled()
+  })
+
+  it('rejects a short new password before touching the database', async () => {
+    const res = await call({ currentPassword: 'vieja-123', newPassword: 'corta' })
+
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(mockPrisma.user.findUniqueOrThrow).not.toHaveBeenCalled()
+  })
+
+  it('rejects a missing current password', async () => {
+    const res = await call({ newPassword: 'nueva-1234' })
+
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(mockPrisma.user.update).not.toHaveBeenCalled()
+  })
+
+  it('rejects a new password equal to the current one', async () => {
+    const res = await call({ currentPassword: 'misma-1234', newPassword: 'misma-1234' })
+
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(mockPrisma.user.update).not.toHaveBeenCalled()
   })
 })
 

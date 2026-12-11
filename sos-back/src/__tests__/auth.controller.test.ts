@@ -1,4 +1,4 @@
-import { Request, Response } from 'express'
+import { Request } from 'express'
 import bcrypt from 'bcrypt'
 import { login, register } from '../controllers/auth'
 import { getUserByEmail } from '../repos/user'
