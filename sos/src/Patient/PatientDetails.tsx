@@ -16,6 +16,7 @@ import { PatientWithAppointments } from "./model"
 import { statusColorMapping } from "../Appointments/model"
 import { Bubble } from "../components/Bubble"
 import { Loader } from "../components/Loader"
+import { ErrorState } from "../components/ErrorState"
 import { deletePatient, getPatientByIdWithAppointments } from "./Handler"
 import { useAuth } from "../Auth/useAuth"
 import { toPatients } from "./routes"
@@ -38,6 +39,7 @@ export const PatientDetails = () => {
 
   const [patient, setPatient] = useState<PatientWithAppointments>()
   const [loading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string>()
 
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
@@ -48,14 +50,26 @@ export const PatientDetails = () => {
         .then((res) => {
           setPatient(res.data)
         })
+        .catch((e) =>
+          setLoadError(
+            e.status === 404 ? "El paciente no existe o fue dado de baja." : e.message
+          )
+        )
         .finally(() => setIsLoading(false))
   }, [id])
 
   if (loading) return <Loader />
 
   if (!patient) {
-    errorNotification("Error inesperado")
-    return <span>Error Page goes here - Patient not found</span>
+    return (
+      <Bubble>
+        <ErrorState
+          title="No se pudo cargar el paciente"
+          message={loadError}
+          onRetry={() => navigate(0)}
+        />
+      </Bubble>
+    )
   }
 
   const changeEmr = (emr: string) => {
@@ -66,8 +80,7 @@ export const PatientDetails = () => {
         successNotification("Historia clinica actualizada con exito")
       })
       .catch((e) => {
-        errorNotification("Error al actualizar la historia clinica")
-        console.error(e)
+        errorNotification(`No se pudo guardar la historia clínica: ${e.message}`)
       })
   }
 
@@ -109,7 +122,7 @@ export const PatientDetails = () => {
           <TabPane tab="Detalles" key="1">
             <Details patient={patient} setPatient={setPatient} />
           </TabPane>
-          <TabPane tab="Historia Clinica" key="2">
+          <TabPane tab="Historia clínica" key="2">
             <div className="flex--columns">
               <EMR
                 initialMarkdown={patient.emr}
@@ -123,6 +136,12 @@ export const PatientDetails = () => {
   )
 }
 
+/** Las fechas de nacimiento se guardaron en dos formatos: YYYY-MM-DD y DD/MM/YYYY. */
+const formatDob = (dob: string) => {
+  const parsed = moment(dob, ["YYYY-MM-DD", "DD/MM/YYYY", moment.ISO_8601], true)
+  return parsed.isValid() ? parsed.locale("es").format("LL") : dob
+}
+
 const statusOptions = ["espera", "en_progreso", "terminado", "cancelado"] as const
 type StatusType = typeof statusOptions[number]
 
@@ -134,6 +153,7 @@ const Details = ({
   setPatient: Dispatch<SetStateAction<PatientWithAppointments | undefined>>
 }) => {
   const navigate = useNavigate()
+  const { user, isAdmin } = useAuth()
   const [selectedStatuses, setSelectedStatuses] = useState<StatusType[]>([
     "espera",
     "en_progreso"
@@ -159,8 +179,7 @@ const Details = ({
       setPatient(newPatient)
       successNotification("Turno borrado con exito")
     } catch (e) {
-      errorNotification("Error al borrar el turno")
-      console.error(e)
+      errorNotification(`No se pudo borrar el turno: ${(e as Error).message}`)
     }
   }
 
@@ -189,7 +208,7 @@ const Details = ({
         <div className="flex items-center gap-2">
           <CalendarOutlined style={{ marginRight: "0.5em" }} />
           <Text>
-            <strong>Fecha de nacimiento:</strong> {moment(patient.dob).locale('es').format('LL')}
+            <strong>Fecha de nacimiento:</strong> {formatDob(patient.dob)}
           </Text>
         </div>
       </div>
@@ -237,8 +256,13 @@ const Details = ({
             )
 
             const actions = []
+            // Cada médico opera sus propios turnos; el administrador puede
+            // cancelar cualquiera. Los turnos de otros médicos se ven, pero
+            // sin acciones (el servidor las rechazaría).
+            const isOwn = app.provider?.id === user?.id
+            const isActive = app.status !== "cancelado" && app.status !== "terminado"
 
-            if (app.status !== "cancelado" && app.status !== "terminado") {
+            if (isActive && (isOwn || isAdmin)) {
               actions.push(<Popconfirm
                 placement="top"
                 title={"Cancelar turno?"}
@@ -247,7 +271,7 @@ const Details = ({
                     await changeAppointmentStatusById(app.id, "cancelado")
                     navigate(0)
                   } catch (err) {
-                    console.error(err)
+                    errorNotification(`No se pudo cancelar el turno: ${(err as Error).message}`)
                   }
                 }}
                 okText="Si"
@@ -257,16 +281,16 @@ const Details = ({
               </Popconfirm>)
             }
 
-            if (app.status !== "terminado" && app.status !== "cancelado") {
+            if (isActive && isOwn) {
               actions.push(<Popconfirm
                 placement="top"
-                title={"Finalizar llamada?"}
+                title={"¿Marcar el turno como terminado?"}
                 onConfirm={async () => {
                   try {
                     await changeAppointmentStatusById(app.id, "terminado")
                     navigate(0)
                   } catch (err) {
-                    console.error(err)
+                    errorNotification(`No se pudo finalizar el turno: ${(err as Error).message}`)
                   }
                 }}
                 okText="Si"
@@ -276,14 +300,14 @@ const Details = ({
               </Popconfirm>)
             }
 
-            if (app.status !== "terminado" && app.status !== "cancelado") {
+            if (isActive && isOwn) {
               actions.push(<Popconfirm
                 placement="top"
-                title={"Iniciar llamada?"}
+                title={"¿Iniciar la videollamada?"}
                 onConfirm={() => {
                   changeAppointmentStatusById(app.id, "en_progreso")
                     .then(() => navigate(`/videocall/${app.id}`))
-                    .catch((e) => { errorNotification("Error al crear la llamada"); console.error(e) })
+                    .catch((e) => errorNotification(`No se pudo iniciar la llamada: ${e.message}`))
 
                 }}
                 okText="Si"
@@ -296,7 +320,7 @@ const Details = ({
             return (
               <Card key={app.id} style={{ width: 300 }} actions={actions}>
                 <Meta
-                  title={`${app.date.split("T")[0]} ${app.time}`}
+                  title={moment(`${app.date.split("T")[0]} ${app.time}`, "YYYY-MM-DD HH:mm").locale("es").format("D [de] MMMM YYYY, HH:mm")}
                   description={<Description />}
                 />
               </Card>
@@ -310,7 +334,15 @@ const Details = ({
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <Empty description={<Text>El paciente no tiene turnos para los filtros seleccionados</Text>} />
+            <Empty
+              description={
+                <Text>
+                  {patient.Appointment?.length
+                    ? "El paciente no tiene turnos con los estados seleccionados"
+                    : "El paciente todavía no tiene turnos"}
+                </Text>
+              }
+            />
           </div>
         )}
       </div>

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import { Jitsi } from "./jitsi"
 import { useNavigate, useParams } from "react-router-dom"
 import { Loader } from "../components/Loader"
-import { infoNotification } from "../Notification"
+import { ErrorState } from "../components/ErrorState"
+import { errorNotification, infoNotification } from "../Notification"
 import {
   getAppointmentById,
   changeAppointmentStatusById
@@ -30,22 +31,32 @@ export const Videocall = () => {
         setLoading(false)
       })
       .catch((err) => {
-        console.error(err)
-        setError(err)
+        setError(err.message)
+        setLoading(false)
       })
   }, [appointmentId])
 
   if (loading) return <Loader />
-  if (error) return <span>Error page goes here | {error}</span>
+  if (error || !appointment)
+    return (
+      <ErrorState
+        title="No se pudo abrir la videollamada"
+        message={error}
+        onRetry={() => navigate(0)}
+      />
+    )
 
   const handleMeetingEnd = async () => {
-    infoNotification("Videollamada finaliza")
-    await changeAppointmentStatusById(appointment.id, "terminado")
+    infoNotification("Videollamada finalizada")
+    try {
+      await changeAppointmentStatusById(appointment.id, "terminado")
+    } catch (e) {
+      errorNotification(`No se pudo marcar el turno como terminado: ${e.message}`)
+    }
     navigate("/")
   }
 
   const handleParticipantLeft = async () => {
-    console.log("PARTICIPANT LEFT")
   }
 
   // displayName no estaria funcionando
@@ -72,8 +83,14 @@ export const Videocall = () => {
         password={password}
         onMeetingEnd={handleMeetingEnd}
         onParticipantLeft={handleParticipantLeft}
-        loadingComponent={<p>loading ...</p>}
-        errorComponent={<p>Oops, something went wrong...</p>}
+        loadingComponent={<Loader />}
+        errorComponent={
+          <ErrorState
+            title="No se pudo conectar con la videollamada"
+            message="Revise su conexión a internet y los permisos de cámara y micrófono."
+            onRetry={() => navigate(0)}
+          />
+        }
       />
       <RightPanel
         patientInfo={appointment.patient}

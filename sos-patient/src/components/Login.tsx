@@ -63,7 +63,13 @@ export const Login = () => {
 					)
 				})
 				.catch((err) => {
-					errorNotification("Error", "Datos inválidos", "topRight")
+					errorNotification(
+						"No se pudo crear la cuenta",
+						err.status === 409
+							? "Ya existe una cuenta con ese email. Inicie sesión."
+							: err.message,
+						"topRight"
+					)
 				})
 				.finally(() => {
 					setLoading(false)
@@ -89,8 +95,11 @@ export const Login = () => {
 					})
 				})
 				.catch((err) => {
-					console.error({ err })
-					errorNotification("Error", "Datos inválidos", "topRight")
+					errorNotification(
+						"No se pudo iniciar sesión",
+						err.status === 401 ? "Email o contraseña incorrectos" : err.message,
+						"topRight"
+					)
 				})
 				.finally(() => {
 					setLoading(false)
@@ -226,8 +235,15 @@ export const Login = () => {
 							<Form.Item
 								label="Repita su Contraseña"
 								name="password2"
+								dependencies={["password"]}
 								rules={[
-									{ required: true, message: "Por favor ingrese su contraseña" }
+									{ required: true, message: "Por favor repita su contraseña" },
+									({ getFieldValue }) => ({
+										validator: (_, value) =>
+											!value || getFieldValue("password") === value
+												? Promise.resolve()
+												: Promise.reject(new Error("Las contraseñas no coinciden"))
+									})
 								]}
 							>
 								<Input.Password />

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { Bubble } from "../components/Bubble"
 import { Loader } from "../components/Loader"
-import { NotFoundPage } from "../components/NotFoundPage"
+import { ErrorState } from "../components/ErrorState"
 import { getUserProfileById, updateUserProfile } from "./Handler"
 import { HoursOfOperations } from "./HoursOfOperations"
 import { ProfileForm } from "./ProfileForm"
@@ -14,20 +14,20 @@ export const Profile = () => {
   const { id } = useParams()
   const [user, setUser] = useState<Provider>()
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string>()
 
   const fetchUser = () => {
     if (!id) return
 
     setLoading(true)
-    setError(false)
+    setError(undefined)
 
     getUserProfileById(id)
       .then(({ data }) => {
         setUser(data)
       })
-      .catch(() => {
-        setError(true)
+      .catch((e) => {
+        setError(e.status === 404 ? "Ese médico no existe o fue dado de baja." : e.message)
       })
       .finally(() => setLoading(false))
   }
@@ -37,8 +37,17 @@ export const Profile = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  if (loading || !user) return <Loader />
-  if (error || !id) return <NotFoundPage />
+  if (loading) return <Loader />
+  if (error || !id || !user)
+    return (
+      <Bubble>
+        <ErrorState
+          title="No se pudo cargar el perfil"
+          message={error}
+          onRetry={fetchUser}
+        />
+      </Bubble>
+    )
 
   const handleSave = () => {
     updateUserProfile(id, user)
@@ -46,8 +55,8 @@ export const Profile = () => {
         successNotification("El perfil se guardó correctamente")
         fetchUser() // re-fetch the updated profile
       })
-      .catch(() => {
-        errorNotification("Hubo un error al guardar el perfil")
+      .catch((e) => {
+        errorNotification(`No se pudo guardar el perfil: ${e.message}`)
       })
   }
 

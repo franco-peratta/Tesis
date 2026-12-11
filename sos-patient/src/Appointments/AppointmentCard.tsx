@@ -38,15 +38,22 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 			)
 		} catch (error) {
 			errorNotification(
-				"Error",
-				"Ha ocurrido un error al cancelar el turno",
+				"No se pudo cancelar el turno",
+				(error as Error).message,
 				"topRight"
 			)
 		}
 	}
 
 	const handleJoinClick = async () => {
-		await updateAppointmentStatus(appointment.id, "en_progreso").then(console.log).catch(console.error)
+		try {
+			await updateAppointmentStatus(appointment.id, "en_progreso")
+			setAppointments((prev) =>
+				prev.map((a) => (a.id === id ? { ...a, status: "en_progreso" } : a))
+			)
+		} catch {
+			// No impide entrar a la llamada: solo no se actualiza el estado.
+		}
 		window.open(
 			`https://meet.jit.si/${id}`,
 			"_blank",
@@ -73,10 +80,13 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 		</div>
 	)
 
-	const actions = [
+	// Un turno cancelado o terminado no admite acciones.
+	const isActive = status === "espera" || status === "en_progreso"
+
+	const actions = !isActive ? [] : [
 		<Popconfirm
 			placement="top"
-			title={"Cancelar turno?"}
+			title={"¿Cancelar el turno?"}
 			onConfirm={handleCancelClick}
 			okText="Si"
 			cancelText="No"
@@ -85,7 +95,7 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 		</Popconfirm>,
 		<Popconfirm
 			placement="top"
-			title={"Iniciar llamada?"}
+			title={"¿Unirse a la videollamada?"}
 			onConfirm={handleJoinClick}
 			okText="Si"
 			cancelText="No"

@@ -30,7 +30,7 @@ const Jitsi = ({
   return (
     <div style={{ ...{ width: "800px", height: "400px" }, ...containerStyles }}>
       {error && (errorComponent || <p>{error}</p>)}
-      {!error && loading && (loadingComponent || <p>Loading ...</p>)}
+      {!error && loading && (loadingComponent || <p>Cargando…</p>)}
       <div
         id="jitsi-container"
         style={{

@@ -242,10 +242,19 @@ export const updateAppointmentStatus = async (req: Request, res: Response) => {
 		const appointment = await findOwnAppointment(req, res)
 		if (!appointment) return
 
-		// El paciente solo puede cancelar su turno; el resto de los estados
-		// (en progreso, terminado) los maneja el médico.
-		if (!isStaff(currentUser(req)) && status !== "cancelado") {
-			return res.status(403).json({ msg: "No autorizado" })
+		// El paciente puede cancelar su turno o marcarlo en progreso al unirse
+		// a la llamada, y solo mientras siga activo. Terminarlo, o reabrir uno
+		// cancelado o terminado, queda para el médico.
+		if (!isStaff(currentUser(req))) {
+			const isActive = ["espera", "en_progreso"].includes(appointment.status)
+			if (!isActive) {
+				return res
+					.status(409)
+					.json({ msg: `El turno ya está ${appointment.status === "cancelado" ? "cancelado" : "terminado"}` })
+			}
+			if (!["cancelado", "en_progreso"].includes(status)) {
+				return res.status(403).json({ msg: "Solo el médico puede finalizar el turno" })
+			}
 		}
 
 		const data = await prisma.appointment.update({

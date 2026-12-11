@@ -61,14 +61,14 @@ export const NewAppointment = () => {
           const selected_patient = patients.find(p => {
             return p.id === parseInt(patientId)
           })
-          console.log({ patientId })
           selected_patient && idForm.setFieldsValue({
             patient: selected_patient.id,
           })
         }
       })
-      .catch(() => {
-        errorNotification("Error al cargar los datos")
+      .catch((e) => {
+        errorNotification(`No se pudieron cargar los pacientes y médicos: ${e.message}`)
+        setIsLoading(false)
       })
   }, [idForm, patientId])
 
@@ -134,7 +134,7 @@ export const NewAppointment = () => {
         </div>
       )
     }
-    return <>Aca paso algo che</>
+    return <Text type="secondary">Complete los pasos anteriores para ver el resumen.</Text>
   }
 
   const disabledDates = (current: Moment) => {
@@ -257,8 +257,8 @@ export const NewAppointment = () => {
       successNotification("Turno creado correctamente")
       navigate("/turnos")
     } catch (e) {
-      errorNotification("Error al crear el turno")
-      console.error(e)
+      // Por ejemplo: "Ese horario ya está ocupado".
+      errorNotification(`No se pudo crear el turno: ${(e as Error).message}`)
     } finally {
       setIsLoading(false)
     }

@@ -13,12 +13,15 @@ import { Stats } from './types';
 import { AnimatedStatistic } from './AnimatedStatistic';
 import { Bubble } from '../components/Bubble';
 import { Loader } from '../components/Loader';
+import { ErrorState } from '../components/ErrorState';
 
 const { Title } = Typography;
 
 export const Dashboard = () => {
   const [data, setData] = useState<Stats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -26,18 +29,30 @@ export const Dashboard = () => {
         const res = await getStats();
         setData(res.data);
       } catch (err) {
-        console.error(err);
+        setLoadError((err as Error).message);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchStats();
-  }, [setData]);
+  }, [attempt]);
 
   if (isLoading) return <Loader />;
   if (!data) {
-    return <div>Error...</div>;
+    return (
+      <Bubble>
+        <ErrorState
+          title="No se pudieron cargar las estadísticas"
+          message={loadError}
+          onRetry={() => {
+            setIsLoading(true);
+            setLoadError(undefined);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </Bubble>
+    );
   }
 
   const {
@@ -74,14 +89,14 @@ export const Dashboard = () => {
           color="#f97316"
         />
         <StatCard
-          title="Número de doctores"
+          title="Número de médicos"
           value={<AnimatedStatistic
             value={totalProviders}
             precision={0}
             prefix=""
           />}
           icon={<UserOutlined />}
-          description="Todos los doctores registrados"
+          description="Todos los médicos registrados"
           color="#06b6d4"
         />
         <StatCard
@@ -103,7 +118,7 @@ export const Dashboard = () => {
             prefix=""
           />}
           icon={<UserAddOutlined />}
-          description="En el último semestre"
+          description="En el trimestre actual"
           color="#ec4899"
         />
       </div>
@@ -128,19 +143,19 @@ export const Dashboard = () => {
             />
             <StatusItem
               icon={<CheckCircleOutlined style={{ color: "#10b981", fontSize: 20 }} />}
-              label="Turnos completados en el último semestre"
+              label="Turnos completados en el trimestre actual"
               value={completedAppointmentsLastQuarter.toLocaleString()}
               color="#10b981"
             />
             <StatusItem
               icon={<AlertOutlined style={{ color: "#f59e0b", fontSize: 20 }} />}
-              label="Turnos pendientes"
+              label="Turnos en espera (incluye fechas pasadas)"
               value={pendingAppointments.toLocaleString()}
               color="#f59e0b"
             />
             <StatusItem
               icon={<ClockCircleOutlined style={{ color: "#3b82f6", fontSize: 20 }} />}
-              label="Turnos programados a futuro"
+              label="Turnos pendientes desde hoy"
               value={upcomingAppointments.toLocaleString()}
               color="#3b82f6"
             />

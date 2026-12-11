@@ -1,6 +1,5 @@
 import { DatePicker, Form, Input, Modal } from "antd"
 import moment, { Moment } from "moment"
-import { errorNotification } from "../Notification"
 import { EmrType } from "./model"
 
 const { TextArea } = Input
@@ -38,9 +37,8 @@ export const EmrSettingsModal = ({
         handleOk(values)
         form.resetFields()
       })
-      .catch((e) => {
-        console.error(e)
-        errorNotification("Error al añadir un paciente nuevo")
+      .catch(() => {
+        // El formulario ya marca los campos incompletos.
       })
   }
 
@@ -75,7 +73,7 @@ export const EmrSettingsModal = ({
           rules={[
             {
               required: true,
-              message: "Ingrese algo"
+              message: "Escriba el texto de la entrada"
             }
           ]}
         >

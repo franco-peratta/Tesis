@@ -51,8 +51,9 @@ export const NewAppointment = () => {
                 setMedics(medics)
                 setIsLoading(false)
             })
-            .catch(() => {
-                errorNotification("Error al cargar los datos")
+            .catch((e) => {
+                errorNotification(`No se pudo cargar la lista de médicos: ${e.message}`)
+                setIsLoading(false)
             })
     }, [])
 
@@ -164,13 +165,12 @@ export const NewAppointment = () => {
                 patientId: parseInt(patientId),
                 providerId: appointment.providerId,
             }
-            console.log(appDto)
             await addAppointment(appDto)
             successNotification("Turno creado correctamente")
             navigate("/")
         } catch (e) {
-            errorNotification("Error al crear el turno")
-            console.error(e)
+            // Por ejemplo: "Ese horario ya está ocupado".
+            errorNotification(`No se pudo crear el turno: ${(e as Error).message}`)
         } finally {
             setIsLoading(false)
         }

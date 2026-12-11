@@ -36,7 +36,8 @@ import {
 } from "./Handler"
 import { ReassignModal } from "./ReassignModal"
 import { Loader } from "../components/Loader"
-import { infoNotification } from "../Notification"
+import { errorNotification, infoNotification } from "../Notification"
+import { ErrorState } from "../components/ErrorState"
 import { Appointment, statusColorMapping } from "./model"
 import { useAuth } from "../Auth/useAuth"
 
@@ -53,6 +54,7 @@ export const Appointments = () => {
   const [view, setView] = useState<"list" | "calendar">("list")
   const [isSmallScreen, setIsSmallScreen] = useState(false)
   const [reassigning, setReassigning] = useState<Appointment>()
+  const [loadError, setLoadError] = useState<string>()
 
   const lastPanelChange = useRef<number>(0);
 
@@ -71,8 +73,10 @@ export const Appointments = () => {
         }))
       : getUpcomingAppointmentsByProviderId(user.id)
 
+    setLoadError(undefined)
     return request
       .then(({ data }) => setAppointments(data))
+      .catch((e) => setLoadError(e.message))
       .finally(() => setLoading(false))
   }, [user, isAdmin])
 
@@ -81,7 +85,24 @@ export const Appointments = () => {
   }, [reload])
 
   if (loading) return <Loader />
-  if (!appointments) return <Loader />
+  if (loadError || !appointments)
+    return (
+      <ErrorState
+        title="No se pudieron cargar los turnos"
+        message={loadError}
+        onRetry={() => {
+          setLoading(true)
+          reload()
+        }}
+      />
+    )
+
+  const hasDateFilter = view === "list" && (fromDate || toDate)
+  const emptyText = hasDateFilter
+    ? "No hay turnos pendientes en las fechas seleccionadas"
+    : isAdmin
+      ? "Ningún médico tiene turnos pendientes"
+      : "No tenés turnos pendientes"
 
   const filteredAppointments = appointments.filter((app) => {
     const appDate = moment(app.date)
@@ -126,7 +147,7 @@ export const Appointments = () => {
   return (
     <Bubble>
       <div className="flex--space-between" style={{ marginBottom: 16 }}>
-        <Title>{isAdmin ? "Turnos próximos de todos los médicos" : "Turnos próximos"}</Title>
+        <Title>{isAdmin ? "Turnos pendientes de todos los médicos" : "Turnos pendientes"}</Title>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <Segmented
             options={[
@@ -217,7 +238,7 @@ export const Appointments = () => {
                           </div>
                           <Text type="secondary" style={{ fontSize: '18px' }}>
                             <PhoneOutlined style={{ marginRight: 4 }} />
-                            {app.patient?.phoneNumber}
+                            {app.patient?.phoneNumber || "Sin teléfono"}
                           </Text>
                           <br />
                           <Text type="secondary" style={{ fontSize: '18px' }}>
@@ -256,7 +277,7 @@ export const Appointments = () => {
                                   reload()
                                 })
 
-                                .catch(() => console.error("Error al cancelar el turno"))
+                                .catch((e) => errorNotification(`No se pudo cancelar el turno: ${e.message}`))
                             }}
                             okText="Sí"
                             cancelText="No"
@@ -278,7 +299,7 @@ export const Appointments = () => {
                             <>
                               <Popconfirm
                                 placement="top"
-                                title="¿Está seguro que desea marcar el turno como completado?"
+                                title="¿Marcar el turno como terminado?"
                                 onConfirm={() => {
                                   changeAppointmentStatusById(app.id, "terminado")
                                     .then(() => {
@@ -286,7 +307,7 @@ export const Appointments = () => {
                                       reload()
                                     })
     
-                                    .catch(() => console.error("Error al actualizar el turno"))
+                                    .catch((e) => errorNotification(`No se pudo finalizar el turno: ${e.message}`))
                                 }}
                                 okText="Sí"
                                 cancelText="No"
@@ -298,12 +319,12 @@ export const Appointments = () => {
     
                               <Popconfirm
                                 placement="top"
-                                title="¿Está seguro que desea realizar esta llamada?"
+                                title="¿Iniciar la videollamada con el paciente?"
                                 onConfirm={() => {
-                                  infoNotification("Creando llamada")
+                                  infoNotification("Iniciando la llamada…")
                                   changeAppointmentStatusById(app.id, "en_progreso")
                                     .then(() => navigate(`/videocall/${app.id}`))
-                                    .catch(() => console.error("@TODO catchear el error"))
+                                    .catch((e) => errorNotification(`No se pudo iniciar la llamada: ${e.message}`))
                                 }}
                                 okText="Sí"
                                 cancelText="No"
@@ -333,7 +354,7 @@ export const Appointments = () => {
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <Empty description={<Text>No hay turnos para los filtros seleccionados</Text>} />
+            <Empty description={<Text>{emptyText}</Text>} />
           </div>
         )
       ) : (
