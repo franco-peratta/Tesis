@@ -57,7 +57,7 @@ export const Login = () => {
 				.then(() => {
 					setMode("login")
 					successNotification(
-						"Por favor, inicie sesion para continuar",
+						"Por favor, inicie sesión para continuar",
 						"Usuario creado exitosamente",
 						"topRight"
 					)
@@ -150,7 +150,7 @@ export const Login = () => {
 					>
 						{mode === "register" && (
 							<Form.Item
-								label="Nombre Completo"
+								label="Nombre completo"
 								name="name"
 								rules={[
 									{
@@ -178,7 +178,7 @@ export const Login = () => {
 						)}
 						{mode === "register" && (
 							<Form.Item
-								label="Fecha de Nacimiento"
+								label="Fecha de nacimiento"
 								name="dob"
 								rules={[
 									{
@@ -192,12 +192,12 @@ export const Login = () => {
 						)}
 						{mode === "register" && (
 							<Form.Item
-								label="Número de Telefono"
+								label="Número de teléfono"
 								name="phoneNumber"
 								rules={[
 									{
 										required: true,
-										message: "Por favor ingrese su número de telefono"
+										message: "Por favor ingrese su número de teléfono"
 									}
 								]}
 							>
@@ -233,7 +233,7 @@ export const Login = () => {
 
 						{mode === "register" && (
 							<Form.Item
-								label="Repita su Contraseña"
+								label="Repita su contraseña"
 								name="password2"
 								dependencies={["password"]}
 								rules={[
@@ -258,7 +258,7 @@ export const Login = () => {
 								loading={loading}
 								style={{ marginTop: "1em", height: "3em", width: "100%" }}
 							>
-								{mode === "login" ? "Iniciar Sesion" : "Registrarse"}
+								{mode === "login" ? "Iniciar sesión" : "Registrarse"}
 							</Button>
 							<br />
 							<br />
@@ -270,7 +270,7 @@ export const Login = () => {
 											setMode("register")
 										}}
 									>
-										Registrese
+										Regístrese
 									</Link>
 								</>
 							)}
@@ -281,7 +281,7 @@ export const Login = () => {
 											setMode("login")
 										}}
 									>
-										Volver a Iniciar Sesion
+										Volver a iniciar sesión
 									</Link>
 								</>
 							)}

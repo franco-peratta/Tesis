@@ -70,7 +70,7 @@ describe('LoginPage', () => {
 
   it('renders the submit button', () => {
     renderLogin()
-    expect(screen.getByRole('button', { name: /iniciar sesion/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /iniciar sesión/i })).toBeInTheDocument()
   })
 
   it('renders a password input', () => {

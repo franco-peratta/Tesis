@@ -77,7 +77,7 @@ export const PatientDetails = () => {
       .then((res) => {
         const newEmr = res.data.emr
         setPatient({ ...patient, emr: newEmr })
-        successNotification("Historia clinica actualizada con exito")
+        successNotification("Historia clínica actualizada con éxito")
       })
       .catch((e) => {
         errorNotification(`No se pudo guardar la historia clínica: ${e.message}`)
@@ -177,7 +177,7 @@ const Details = ({
         (app) => app.id !== id
       )
       setPatient(newPatient)
-      successNotification("Turno borrado con exito")
+      successNotification("Turno borrado con éxito")
     } catch (e) {
       errorNotification(`No se pudo borrar el turno: ${(e as Error).message}`)
     }
