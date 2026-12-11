@@ -2,6 +2,7 @@ import express from "express"
 const router = express.Router()
 
 import {
+	changePassword,
 	deleteUser,
 	getAll,
 	getUserById,
@@ -15,6 +16,8 @@ router.get("/", requireRole(ROLES.admin), getAll)
 router.get("/:id", requireSelf, getUserById)
 
 router.put("/:id", requireSelf, updateUser)
+
+router.put("/:id/password", requireSelf, changePassword)
 
 router.delete("/:id", requireSelf, deleteUser)
 

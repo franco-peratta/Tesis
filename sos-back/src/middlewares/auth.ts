@@ -55,7 +55,8 @@ export async function auth(
 		req.user = user
 		next()
 	} catch (error) {
-		console.error(error)
+		// Un token vencido o inválido es esperable: alcanza con una línea.
+		console.warn("Token rechazado:", (error as Error).message)
 		res.status(401).send({ error: "Authentication failed" })
 	}
 }

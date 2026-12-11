@@ -3,6 +3,7 @@ import { prisma } from "../config/db"
 import { Request, Response } from "express"
 import bcrypt from "bcrypt"
 import { sendError } from "./errors"
+import { MIN_PASSWORD_LENGTH } from "./auth"
 
 // Campos que se pueden devolver al cliente. La contraseña nunca sale de la
 // base: antes se serializaba el registro completo, hashes incluidos.
@@ -13,7 +14,7 @@ const publicUserFields = {
 	created_at: true
 }
 
-export const getAll = async (req: Request, res: Response) => {
+export const getAll = async (_req: Request, res: Response) => {
 	try {
 		const data = await prisma.user.findMany({ select: publicUserFields })
 		res.json({ data })
@@ -40,25 +41,67 @@ export const getUserById = async (req: Request, res: Response) => {
 
 export const updateUser = async (req: Request, res: Response) => {
 	const userId = parseInt(req.params.id)
-	const { email, password } = req.body
+	const { email } = req.body
 	try {
 		const data = await prisma.user.update({
 			where: {
 				id: userId
 			},
 			data: {
-				email,
+				email
 				// El rol no es editable por el propio usuario: permitirlo dejaba
 				// que un paciente se convirtiera en médico.
-				// La contraseña se hashea antes de guardarla, igual que en los
-				// repos. Guardarla en texto plano rompía el login.
-				...(password ? { password: await bcrypt.hash(password, 10) } : {})
+				// La contraseña tampoco: se cambia con changePassword, que exige
+				// la actual. Acá bastaba una sesión abierta para reemplazarla.
 			},
 			select: publicUserFields
 		})
 		res.json({ msg: "Usuario actualizado con éxito", data })
 	} catch (error) {
 		sendError(res, error, "Error, no se pudo actualizar el usuario")
+	}
+}
+
+/**
+ * Cambio de contraseña del propio usuario. Pide la contraseña actual para que
+ * una sesión olvidada abierta no alcance para quedarse con la cuenta.
+ * Si la actual no coincide responde 400 y no 401: las apps tratan un 401
+ * como sesión vencida y cierran la sesión.
+ */
+export const changePassword = async (req: Request, res: Response) => {
+	const userId = parseInt(req.params.id)
+	const { currentPassword, newPassword } = req.body ?? {}
+
+	if (!currentPassword || !newPassword) {
+		return res
+			.status(400)
+			.json({ msg: "Ingrese la contraseña actual y la nueva" })
+	}
+	if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD_LENGTH) {
+		return res.status(400).json({
+			msg: `La contraseña nueva debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`
+		})
+	}
+	if (newPassword === currentPassword) {
+		return res
+			.status(400)
+			.json({ msg: "La contraseña nueva debe ser distinta de la actual" })
+	}
+
+	try {
+		const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+		const matches = await bcrypt.compare(currentPassword, user.password)
+		if (!matches) {
+			return res.status(400).json({ msg: "La contraseña actual es incorrecta" })
+		}
+
+		await prisma.user.update({
+			where: { id: userId },
+			data: { password: await bcrypt.hash(newPassword, 10) }
+		})
+		res.json({ msg: "Contraseña actualizada" })
+	} catch (error) {
+		sendError(res, error, "Error, no se pudo cambiar la contraseña")
 	}
 }
 

@@ -1,10 +1,11 @@
 import { useNavigate } from "react-router-dom"
 import { Card, Avatar, Typography, Button, Spin } from "antd"
-import { UserOutlined, EditOutlined } from "@ant-design/icons"
+import { UserOutlined, EditOutlined, LockOutlined } from "@ant-design/icons"
 import { useEffect, useState } from "react"
 import { ErrorState } from "../components/ErrorState"
 import { useAuth } from "../hooks/useAuth"
 import { getPatientById } from "./handler"
+import { ChangePasswordModal } from "./ChangePasswordModal"
 import { Patient } from "./model"
 
 const { Title, Paragraph } = Typography
@@ -15,6 +16,7 @@ export const Profile = () => {
 	const [patient, setPatient] = useState<Patient | null>(null)
 	const [loadError, setLoadError] = useState<string>()
 	const [attempt, setAttempt] = useState(0)
+	const [passwordOpen, setPasswordOpen] = useState(false)
 
 	useEffect(() => {
 		if (user)
@@ -80,7 +82,7 @@ export const Profile = () => {
 						<strong>Email:</strong> {user.email}
 					</Paragraph>
 					<Paragraph style={{ fontSize: "1em" }}>
-						<strong>Phone:</strong> {patient.phoneNumber}
+						<strong>Teléfono:</strong> {patient.phoneNumber}
 					</Paragraph>
 					<Paragraph style={{ fontSize: "1em" }}>
 						<strong>Fecha de nacimiento:</strong> {patient.dob}
@@ -97,6 +99,18 @@ export const Profile = () => {
 			>
 				Editar
 			</Button>
+			<Button
+				style={{ fontSize: "1.2em", width: "auto", height: "auto" }}
+				icon={<LockOutlined />}
+				onClick={() => setPasswordOpen(true)}
+			>
+				Cambiar contraseña
+			</Button>
+			<ChangePasswordModal
+				userId={String(user.id)}
+				open={passwordOpen}
+				onClose={() => setPasswordOpen(false)}
+			/>
 		</div>
 	)
 }
