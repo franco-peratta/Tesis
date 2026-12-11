@@ -52,3 +52,10 @@ export const getOccupiedSlots = (providerId: string, date: Moment) => {
     `/appointment/slots/${providerId}?date=${date.format("YYYY-MM-DD")}`
   )
 }
+
+export const reassignAppointment = (
+  id: string,
+  changes: { providerId: number; date: string; time: string }
+) => {
+  return http<Appointment>("PUT", `/appointment/${id}`, { params: changes })
+}

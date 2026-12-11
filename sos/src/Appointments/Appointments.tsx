@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import { Link } from "react-router-dom"
 import {
@@ -23,15 +23,18 @@ import {
   FilterOutlined,
   MedicineBoxOutlined,
   CheckOutlined,
-  CloseOutlined
+  CloseOutlined,
+  SwapOutlined
 } from "@ant-design/icons"
 import moment, { Moment } from "moment"
 import "moment/locale/es"
 import { Bubble } from "../components/Bubble"
 import {
   changeAppointmentStatusById,
+  getAppointments,
   getUpcomingAppointmentsByProviderId
 } from "./Handler"
+import { ReassignModal } from "./ReassignModal"
 import { Loader } from "../components/Loader"
 import { infoNotification } from "../Notification"
 import { Appointment, statusColorMapping } from "./model"
@@ -41,7 +44,7 @@ const { Title, Text } = Typography
 
 export const Appointments = () => {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   const [loading, setLoading] = useState(true)
   const [appointments, setAppointments] = useState<Appointment[]>()
@@ -49,6 +52,7 @@ export const Appointments = () => {
   const [toDate, setToDate] = useState<Moment | null>(null)
   const [view, setView] = useState<"list" | "calendar">("list")
   const [isSmallScreen, setIsSmallScreen] = useState(false)
+  const [reassigning, setReassigning] = useState<Appointment>()
 
   const lastPanelChange = useRef<number>(0);
 
@@ -59,11 +63,22 @@ export const Appointments = () => {
     return () => window.removeEventListener("resize", checkMobile)
   }, [setIsSmallScreen])
 
-  useEffect(() => {
-    getUpcomingAppointmentsByProviderId(user.id)
+  // El administrador ve los turnos próximos de todos los médicos.
+  const reload = useCallback(() => {
+    const request = isAdmin
+      ? getAppointments().then(({ data }) => ({
+          data: data.filter((app) => ["espera", "en_progreso"].includes(app.status))
+        }))
+      : getUpcomingAppointmentsByProviderId(user.id)
+
+    return request
       .then(({ data }) => setAppointments(data))
       .finally(() => setLoading(false))
-  }, [user])
+  }, [user, isAdmin])
+
+  useEffect(() => {
+    reload()
+  }, [reload])
 
   if (loading) return <Loader />
   if (!appointments) return <Loader />
@@ -111,7 +126,7 @@ export const Appointments = () => {
   return (
     <Bubble>
       <div className="flex--space-between" style={{ marginBottom: 16 }}>
-        <Title>Turnos próximos</Title>
+        <Title>{isAdmin ? "Turnos próximos de todos los médicos" : "Turnos próximos"}</Title>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <Segmented
             options={[
@@ -238,9 +253,7 @@ export const Appointments = () => {
                               changeAppointmentStatusById(app.id, "cancelado")
                                 .then(() => {
                                   infoNotification("Turno cancelado")
-                                  getUpcomingAppointmentsByProviderId(user.id)
-                                    .then(({ data }) => setAppointments(data))
-                                    .finally(() => setLoading(false))
+                                  reload()
                                 })
 
                                 .catch(() => console.error("Error al cancelar el turno"))
@@ -253,45 +266,55 @@ export const Appointments = () => {
                             </Button>
                           </Popconfirm>
 
-                          <Popconfirm
-                            placement="top"
-                            title="¿Está seguro que desea marcar el turno como completado?"
-                            onConfirm={() => {
-                              changeAppointmentStatusById(app.id, "terminado")
-                                .then(() => {
-                                  infoNotification("Turno marcado como finalizado")
-                                  getUpcomingAppointmentsByProviderId(user.id)
-                                    .then(({ data }) => setAppointments(data))
-                                    .finally(() => setLoading(false))
-                                })
-
-                                .catch(() => console.error("Error al actualizar el turno"))
-                            }}
-                            okText="Sí"
-                            cancelText="No"
-                          >
-                            <Button type="default" icon={<CheckOutlined />}>
-                              Finalizar
+                          {isAdmin ? (
+                            <Button
+                              type="primary"
+                              icon={<SwapOutlined />}
+                              onClick={() => setReassigning(app)}
+                            >
+                              Reasignar
                             </Button>
-                          </Popconfirm>
-
-                          <Popconfirm
-                            placement="top"
-                            title="¿Está seguro que desea realizar esta llamada?"
-                            onConfirm={() => {
-                              infoNotification("Creando llamada")
-                              changeAppointmentStatusById(app.id, "en_progreso")
-                                .then(() => navigate(`/videocall/${app.id}`))
-                                .catch(() => console.error("@TODO catchear el error"))
-                            }}
-                            okText="Sí"
-                            cancelText="No"
-                            disabled={app.status === "terminado"}
-                          >
-                            <Button type="primary" icon={<PhoneOutlined />} disabled={app.status === "terminado"}>
-                              Iniciar llamada
-                            </Button>
-                          </Popconfirm>
+                          ) : (
+                            <>
+                              <Popconfirm
+                                placement="top"
+                                title="¿Está seguro que desea marcar el turno como completado?"
+                                onConfirm={() => {
+                                  changeAppointmentStatusById(app.id, "terminado")
+                                    .then(() => {
+                                      infoNotification("Turno marcado como finalizado")
+                                      reload()
+                                    })
+    
+                                    .catch(() => console.error("Error al actualizar el turno"))
+                                }}
+                                okText="Sí"
+                                cancelText="No"
+                              >
+                                <Button type="default" icon={<CheckOutlined />}>
+                                  Finalizar
+                                </Button>
+                              </Popconfirm>
+    
+                              <Popconfirm
+                                placement="top"
+                                title="¿Está seguro que desea realizar esta llamada?"
+                                onConfirm={() => {
+                                  infoNotification("Creando llamada")
+                                  changeAppointmentStatusById(app.id, "en_progreso")
+                                    .then(() => navigate(`/videocall/${app.id}`))
+                                    .catch(() => console.error("@TODO catchear el error"))
+                                }}
+                                okText="Sí"
+                                cancelText="No"
+                                disabled={app.status === "terminado"}
+                              >
+                                <Button type="primary" icon={<PhoneOutlined />} disabled={app.status === "terminado"}>
+                                  Iniciar llamada
+                                </Button>
+                              </Popconfirm>
+                                </>
+                          )}
                         </div>
                       </div>
                     </Card>
@@ -310,7 +333,7 @@ export const Appointments = () => {
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <Empty description={<Text>El paciente no tiene turnos para los filtros seleccionados</Text>} />
+            <Empty description={<Text>No hay turnos para los filtros seleccionados</Text>} />
           </div>
         )
       ) : (
@@ -325,6 +348,14 @@ export const Appointments = () => {
           />
         </div>
       )}
+      <ReassignModal
+        appointment={reassigning}
+        onClose={() => setReassigning(undefined)}
+        onSaved={() => {
+          setReassigning(undefined)
+          reload()
+        }}
+      />
     </Bubble >
   )
 }

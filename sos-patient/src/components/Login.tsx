@@ -26,6 +26,7 @@ interface TLogin {
 	user: {
 		id: number
 		email: string
+		role: "patient" | "provider" | "admin"
 	}
 }
 
@@ -49,8 +50,9 @@ export const Login = () => {
 		setLoading(true)
 
 		if (mode === "register") {
+			const { password2: _password2, ...registerData } = values
 			http("POST", "/auth/register", {
-				params: { ...values, role: "patient" }
+				params: registerData
 			})
 				.then(() => {
 					setMode("login")
@@ -70,9 +72,18 @@ export const Login = () => {
 
 		if (mode === "login") {
 			http<TLogin>("POST", "/auth/login", {
-				params: { ...values, role: "patient" }
+				params: { email: values.email, password: values.password }
 			})
 				.then(({ data }) => {
+					// Médicos y administradores usan la app de profesionales.
+					if (data.user.role !== "patient") {
+						errorNotification(
+							"Error",
+							"Esta aplicación es para pacientes. Los profesionales ingresan desde su propia app.",
+							"topRight"
+						)
+						return
+					}
 					signin(data.token, data.user, () => {
 						navigate("/")
 					})
@@ -202,7 +213,10 @@ export const Login = () => {
 							label="Contraseña"
 							name="password"
 							rules={[
-								{ required: true, message: "Por favor ingrese su contraseña" }
+								{ required: true, message: "Por favor ingrese su contraseña" },
+								...(mode === "register"
+									? [{ min: 8, message: "La contraseña debe tener al menos 8 caracteres" }]
+									: [])
 							]}
 						>
 							<Input.Password />

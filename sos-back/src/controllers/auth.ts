@@ -1,19 +1,15 @@
-import { Patient, Provider, User } from "@prisma/client"
 import { Request, Response } from "express"
 import jwt from "jsonwebtoken"
 import bcrypt from "bcrypt"
 import { getUserByEmail } from "../repos/user"
 import { addPatient } from "../repos/patient"
-import { addProvider } from "../repos/provider"
+import { getJwtExpiration, getJwtSecret, JWT_ALGORITHM } from "../config/jwt"
 
-const JWT_SECRET = process.env.JWT_SECRET || "secret"
-const JWT_EXPIRATION = process.env.JWT_EXPIRATION || "3h"
-
-type TPatientUser = Omit<User & Patient, "id">
-type TProviderUser = Omit<User & Provider, "id">
+export const MIN_PASSWORD_LENGTH = 8
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const login = async (req: Request, res: Response) => {
-	const { email, password, role } = req.body
+	const { email, password } = req.body
 
 	if (!email || !password) {
 		return res
@@ -38,90 +34,68 @@ export const login = async (req: Request, res: Response) => {
 		role: user.role
 	}
 
-	const token = jwt.sign(jwt_body, JWT_SECRET, {
-		algorithm: "HS512",
-		expiresIn: JWT_EXPIRATION,
+	const token = jwt.sign(jwt_body, getJwtSecret(), {
+		algorithm: JWT_ALGORITHM,
+		expiresIn: getJwtExpiration(),
 		notBefore: "0s",
 		audience: req.hostname,
 		issuer: req.hostname,
 		subject: user.id.toString()
-	})
+	} as jwt.SignOptions)
 
 	const userToReturn = {
 		id: user.id,
 		email: user.email,
-		role: user.role,
+		role: user.role
 	}
 
 	res.send({ data: { token, user: userToReturn } })
 }
 
+/**
+ * Registro público: solo crea pacientes. Antes aceptaba también el rol
+ * "provider", y cualquiera podía darse de alta como médico y leer todas las
+ * historias clínicas. Los médicos los da de alta un administrador.
+ */
 export const register = async (req: Request, res: Response) => {
-	try {
-		const { email, role } = req.body
+	const { email, password, name, dni, dob, phoneNumber } = req.body
 
+	if (!email || !EMAIL_REGEX.test(email)) {
+		return res.status(400).send({ error: "Email inválido" })
+	}
+	if (!password || String(password).length < MIN_PASSWORD_LENGTH) {
+		return res.status(400).send({
+			error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`
+		})
+	}
+	if (!name || !dni || !dob) {
+		return res.status(400).send({ error: "Faltan datos obligatorios" })
+	}
+
+	try {
 		const user = await getUserByEmail(email)
 
 		if (user) {
-			console.error("El usuario ya existe", email)
 			return res.status(409).send({ error: "El usuario ya existe" })
 		}
 
-		let id
-		if (role === "patient") {
-			id = await createPatientUser(req.body as TPatientUser)
-		} else {
-			if (role === "provider") {
-				id = await createProviderUser(req.body as TProviderUser)
-			}
-			else {
-				res.status(400).send({ message: "El rol no existe" })
-			}
-		}
+		const patient = await addPatient({
+			email,
+			password,
+			role: "patient",
+			name,
+			dni,
+			dob,
+			phoneNumber,
+			emr: "",
+			created_at: new Date()
+		})
 
-		res.status(201).send({ data: { id }, message: "Usuario creado con exito" })
+		res
+			.status(201)
+			.send({ data: { id: patient.id }, message: "Usuario creado con exito" })
 	} catch (error) {
-		console.log(error)
-		if (error instanceof Error && error.message.includes("prisma")) {
-			res.statusMessage = "Datos inválidos"
-			return res.status(400).end()
-		}
-		res.statusMessage = "Algo salio mal"
-		res.status(500).end()
+		console.error(error)
+		res.status(500).send({ error: "Algo salio mal" })
 	}
-}
-
-const createPatientUser = async (data: TPatientUser) => {
-
-	const newUser = {
-		email: data.email,
-		password: data.password,
-		role: "patient",
-		name: data.name,
-		dni: data.dni,
-		dob: data.dob,
-		created_at: new Date(),
-		phoneNumber: data.phoneNumber,
-		emr: ""
-	}
-
-	const user = await addPatient(newUser)
-	return user.id
-}
-
-const createProviderUser = async (data: TProviderUser) => {
-	// La contraseña se hashea en addProvider, igual que en el flujo de paciente.
-	// Hashearla acá también dejaba un doble hash que rompía el login.
-	const newUser: TProviderUser = {
-		email: data.email,
-		password: data.password,
-		role: "provider",
-		created_at: new Date(),
-		name: data.name,
-		shifts: data.shifts,
-		phoneNumber: data.phoneNumber
-	}
-
-	const user = await addProvider(newUser)
-	return user.id
 }

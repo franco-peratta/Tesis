@@ -11,6 +11,7 @@ import { Appointments } from "../Appointments"
 import { NewAppointment } from "../Appointments/NewAppointment"
 import { Videocall } from "../Videocall"
 import { Dashboard } from "../Dashboard"
+import { Providers } from "../Providers"
 
 export const routes = (
   <Routes>
@@ -89,6 +90,16 @@ export const routes = (
         }
       />
       <Route
+        path="/medicos"
+        element={
+          <RequireAuth>
+            <RequireAdmin>
+              <Providers />
+            </RequireAdmin>
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/videocall/:appointmentId"
         element={
           <RequireAuth>
@@ -118,6 +129,16 @@ function RequireAuth({ children }: { children: JSX.Element }) {
     // along to that page after they login, which is a nicer user experience
     // than dropping them off on the home page.
     return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  return children
+}
+
+function RequireAdmin({ children }: { children: JSX.Element }) {
+  const { isAdmin } = useAuth()
+
+  if (!isAdmin) {
+    return <NotFoundPage />
   }
 
   return children

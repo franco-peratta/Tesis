@@ -23,7 +23,7 @@ export const getStats = async (_req: Request, res: Response) => {
             prisma.patient.count(),
             prisma.provider.count(),
             prisma.appointment.count(),
-            prisma.appointment.count({ where: { status: 'completed' } }),
+            prisma.appointment.count({ where: { status: 'terminado' } }),
             prisma.appointment.count({ where: { status: 'espera' } }),
             prisma.appointment.count({ where: { date: { gte: now.toISOString() } } }),
             prisma.patient.count({
@@ -33,7 +33,7 @@ export const getStats = async (_req: Request, res: Response) => {
             }),
             prisma.appointment.count({
                 where: {
-                    status: 'completed',
+                    status: 'terminado',
                     date: { gte: quarterStart.toISOString() }
                 }
             })
@@ -52,6 +52,6 @@ export const getStats = async (_req: Request, res: Response) => {
         })
     } catch (error) {
         console.error(error);
-        res.status(500).json({ msg: "Error al obtener STATS", error });
+        res.status(500).json({ msg: "Error al obtener STATS" });
     }
 };

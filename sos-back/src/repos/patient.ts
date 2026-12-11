@@ -93,7 +93,10 @@ export const addPatient = async (patient: Omit<User & Patient, "id">) => {
 	return patientData
 }
 
-export const updatePatient = async (id: number, patient: Patient) => {
+export const updatePatient = async (
+	id: number,
+	patient: Partial<Pick<Patient, "name" | "dni" | "dob" | "phoneNumber" | "emr">>
+) => {
 	const data = await prisma.patient.update({
 		where: {
 			id
@@ -121,13 +124,16 @@ export const updateEmr = async (id: number, emr: string) => {
 	return data
 }
 
+/**
+ * Da de baja al paciente y a su usuario. Antes solo se borraba el perfil y el
+ * usuario quedaba huérfano: podía seguir iniciando sesión sin datos asociados.
+ * Los turnos del paciente se borran en cascada.
+ */
 export const deletePatient = async (id: number) => {
-	const data = await prisma.patient.delete({
-		where: {
-			id
-		}
-	})
-	return data
+	await prisma.$transaction([
+		prisma.patient.delete({ where: { id } }),
+		prisma.user.delete({ where: { id } })
+	])
 }
 
 const emrTemplate = `

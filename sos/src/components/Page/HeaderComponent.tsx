@@ -4,7 +4,8 @@ import {
   PieChartOutlined,
   UserOutlined,
   MenuOutlined,
-  ScheduleOutlined
+  ScheduleOutlined,
+  MedicineBoxOutlined
 } from "@ant-design/icons"
 // import { toAppointments } from "../../Appointments/routes"
 // import { toPatients } from "../../Patients/routes"
@@ -14,36 +15,53 @@ import { useAuth } from "../../Auth/useAuth"
 
 const { Header } = Layout
 
-const HeaderDesktop = () => {
+const useMenuItems = (onNavigate?: () => void) => {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { isAdmin } = useAuth()
+
+  const go = (path: string) => () => {
+    navigate(path)
+    onNavigate && onNavigate()
+  }
 
   const items = [
     {
       label: "Dashboard",
       key: "/dashboard",
       icon: <PieChartOutlined />,
-      onClick: () => {
-        navigate("/dashboard")
-      }
+      onClick: go("/dashboard")
     },
     {
       label: "Pacientes",
       key: "/pacientes",
       icon: <UserOutlined />,
-      onClick: () => {
-        navigate("/pacientes")
-      }
+      onClick: go("/pacientes")
     },
     {
       label: "Turnos",
       key: "/turnos",
       icon: <ScheduleOutlined />,
-      onClick: () => {
-        navigate("/turnos")
-      }
-    }
+      onClick: go("/turnos")
+    },
+    ...(isAdmin
+      ? [
+          {
+            label: "Médicos",
+            key: "/medicos",
+            icon: <MedicineBoxOutlined />,
+            onClick: go("/medicos")
+          }
+        ]
+      : [])
   ]
+
+  return items
+}
+
+const HeaderDesktop = () => {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const items = useMenuItems()
 
   return (
     <Header>
@@ -78,7 +96,9 @@ const HeaderDesktop = () => {
 
 const HeaderMobile = () => {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const items = useMenuItems(() => setOpen(false))
 
   const handleDrawer = () => {
     setOpen(!open)
@@ -101,16 +121,18 @@ const HeaderMobile = () => {
         </div>
       </div>
       <Drawer
-        title="Basic Drawer"
+        title="Menú"
         key="drawer"
         placement="left"
         closable={true}
         onClose={() => setOpen(!open)}
         open={open}
       >
-        <p>Some contents...</p>
-        <p>Some contents...</p>
-        <p>Some contents...</p>
+        <Menu
+          mode="vertical"
+          selectedKeys={[`/${pathname.split("/")[1]}`]}
+          items={items}
+        />
       </Drawer>
     </Header>
   )
@@ -118,15 +140,20 @@ const HeaderMobile = () => {
 
 const UserDropdown = () => {
   const navigate = useNavigate()
-  const { user, signout } = useAuth()
+  const { user, signout, isAdmin } = useAuth()
 
   const options = [
-    {
-      label: "Perfil",
-      key: "profile",
-      onClick: () => navigate(`/perfil/${user?.id}`),
-      icon: <></>
-    },
+    // El administrador no tiene perfil de médico (datos y horarios).
+    ...(isAdmin
+      ? []
+      : [
+          {
+            label: "Perfil",
+            key: "profile",
+            onClick: () => navigate(`/perfil/${user?.id}`),
+            icon: <></>
+          }
+        ]),
     {
       label: "Cerrar Sesión",
       key: "signOut",

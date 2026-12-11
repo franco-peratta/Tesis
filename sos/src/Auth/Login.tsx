@@ -1,6 +1,7 @@
 import { Button, Form, Input, Layout, Image } from "antd"
 import { useState } from "react"
 import { useAuth } from "./useAuth"
+import { User } from "./AuthContext"
 import { Navigate } from "react-router-dom"
 import { http } from "../http"
 import { errorNotification } from "../Notification"
@@ -17,10 +18,7 @@ type FormT = {
 
 interface TLogin {
   token: string
-  user: {
-    id: number
-    email: string
-  }
+  user: User
 }
 
 export const LoginPage = () => {
@@ -39,9 +37,17 @@ export const LoginPage = () => {
       .validateFields()
       .then(({ email, password }) => {
         http<TLogin>("POST", "/auth/login", {
-          params: { email, password, role: "provider" }
+          params: { email, password }
         })
           .then(({ data }) => {
+            // Esta app es para médicos y administradores; los pacientes usan
+            // la suya.
+            if (data.user.role === "patient") {
+              errorNotification(
+                "Esta aplicación es para profesionales. Los pacientes ingresan desde la app de pacientes."
+              )
+              return
+            }
             signin(data.token, data.user)
           })
           .catch((err) => {

@@ -7,9 +7,12 @@ interface AuthContextType {
   signout: () => void
 }
 
-interface User {
+export type Role = "patient" | "provider" | "admin"
+
+export interface User {
   id: number
   email: string
+  role: Role
 }
 
 export const AuthContext = createContext<AuthContextType>(null!)

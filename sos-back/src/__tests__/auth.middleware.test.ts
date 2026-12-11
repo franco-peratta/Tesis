@@ -1,6 +1,12 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
-import { auth, requireSelf } from '../middlewares/auth'
+import {
+  auth,
+  requireAdminOrSelf,
+  requireRole,
+  requireSelf,
+  requireStaffOrSelf,
+} from '../middlewares/auth'
 import { getUserById } from '../repos/user'
 
 jest.mock('jsonwebtoken')
@@ -8,6 +14,8 @@ jest.mock('../repos/user')
 
 const mockGetUserById = getUserById as jest.MockedFunction<typeof getUserById>
 const mockVerify = jwt.verify as jest.MockedFunction<typeof jwt.verify>
+
+process.env.JWT_SECRET = 'x'.repeat(64)
 
 describe('auth middleware', () => {
   let mockReq: Partial<Request> & { user?: any }
@@ -59,6 +67,27 @@ describe('auth middleware', () => {
     expect(mockReq.user).toEqual(fakeUser)
     expect(mockRes.status).not.toHaveBeenCalled()
   })
+
+  it('only accepts HS512 tokens', async () => {
+    ;(mockReq.header as jest.Mock).mockReturnValue('Bearer validtoken')
+    mockVerify.mockReturnValue({ id: 1 } as any)
+    mockGetUserById.mockResolvedValue({ id: 1 } as any)
+    await auth(mockReq as any, mockRes as any, mockNext)
+    expect(mockVerify.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ algorithms: ['HS512'] })
+    )
+  })
+
+  it('rejects every token when JWT_SECRET is missing', async () => {
+    const original = process.env.JWT_SECRET
+    delete process.env.JWT_SECRET
+    ;(mockReq.header as jest.Mock).mockReturnValue('Bearer validtoken')
+    mockVerify.mockReturnValue({ id: 1 } as any)
+    await auth(mockReq as any, mockRes as any, mockNext)
+    expect(mockRes.status).toHaveBeenCalledWith(401)
+    expect(mockNext).not.toHaveBeenCalled()
+    process.env.JWT_SECRET = original
+  })
 })
 
 describe('requireSelf middleware', () => {
@@ -97,5 +126,51 @@ describe('requireSelf middleware', () => {
     requireSelf(req as any, mockRes as any, mockNext)
     expect(mockNext).toHaveBeenCalled()
     expect(mockRes.status).not.toHaveBeenCalled()
+  })
+})
+
+describe('role middlewares', () => {
+  let mockRes: { status: jest.Mock; send: jest.Mock }
+  let mockNext: NextFunction
+  const patient = { id: 1, role: 'patient' }
+  const provider = { id: 2, role: 'provider' }
+  const admin = { id: 3, role: 'admin' }
+
+  beforeEach(() => {
+    mockRes = { status: jest.fn().mockReturnThis(), send: jest.fn() }
+    mockNext = jest.fn()
+  })
+
+  it('requireRole lets the listed roles through', () => {
+    requireRole('provider', 'admin')({ user: admin } as any, mockRes as any, mockNext)
+    expect(mockNext).toHaveBeenCalled()
+  })
+
+  it('requireRole answers 403 to other roles', () => {
+    requireRole('provider', 'admin')({ user: patient } as any, mockRes as any, mockNext)
+    expect(mockRes.status).toHaveBeenCalledWith(403)
+    expect(mockNext).not.toHaveBeenCalled()
+  })
+
+  it('requireStaffOrSelf blocks a patient reading another patient', () => {
+    const req = { params: { id: '9' }, user: patient }
+    requireStaffOrSelf(req as any, mockRes as any, mockNext)
+    expect(mockRes.status).toHaveBeenCalledWith(403)
+  })
+
+  it('requireStaffOrSelf lets a patient read itself and a provider read anyone', () => {
+    requireStaffOrSelf({ params: { id: '1' }, user: patient } as any, mockRes as any, mockNext)
+    requireStaffOrSelf({ params: { id: '9' }, user: provider } as any, mockRes as any, mockNext)
+    expect(mockNext).toHaveBeenCalledTimes(2)
+  })
+
+  it('requireAdminOrSelf blocks a provider editing another provider', () => {
+    requireAdminOrSelf({ params: { id: '9' }, user: provider } as any, mockRes as any, mockNext)
+    expect(mockRes.status).toHaveBeenCalledWith(403)
+  })
+
+  it('requireAdminOrSelf lets the admin edit any provider', () => {
+    requireAdminOrSelf({ params: { id: '9' }, user: admin } as any, mockRes as any, mockNext)
+    expect(mockNext).toHaveBeenCalled()
   })
 })
