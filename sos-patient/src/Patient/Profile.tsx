@@ -6,6 +6,7 @@ import { ErrorState } from "../components/ErrorState"
 import { useAuth } from "../hooks/useAuth"
 import { getPatientById } from "./handler"
 import { ChangePasswordModal } from "./ChangePasswordModal"
+import { formatDob } from "./utils"
 import { Patient } from "./model"
 
 const { Title, Paragraph } = Typography
@@ -85,7 +86,7 @@ export const Profile = () => {
 						<strong>Teléfono:</strong> {patient.phoneNumber}
 					</Paragraph>
 					<Paragraph style={{ fontSize: "1em" }}>
-						<strong>Fecha de nacimiento:</strong> {patient.dob}
+						<strong>Fecha de nacimiento:</strong> {formatDob(patient.dob)}
 					</Paragraph>
 				</div>
 			</Card>

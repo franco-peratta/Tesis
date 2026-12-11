@@ -235,7 +235,7 @@ export const NewAppointment = () => {
                             </Select>
                         </Form.Item>
                         <Row>
-                            <Space size="large" direction="horizontal">
+                            <Space size="large" direction="horizontal" wrap>
                                 <Form.Item
                                     label="Fecha"
                                     name="date"

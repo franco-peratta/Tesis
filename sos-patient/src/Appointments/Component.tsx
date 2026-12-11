@@ -7,6 +7,7 @@ import { getAppointmentsByPatientId } from "./handler"
 import { useAuth } from "../hooks/useAuth"
 import { useNavigate } from "react-router-dom"
 import { ErrorState } from "../components/ErrorState"
+import { sortAppointments } from "./utils"
 
 const { Title, Text } = Typography
 
@@ -23,7 +24,7 @@ export const Appointments = () => {
 		setLoadError(undefined)
 		getAppointmentsByPatientId(user.id)
 			.then((res) => {
-				setAppointments(res.data)
+				setAppointments(sortAppointments(res.data))
 			})
 			.catch((e) => setLoadError(e.message))
 			.finally(() => setLoading(false))
