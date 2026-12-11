@@ -100,7 +100,7 @@ export const PatientForm = (_props: {}) => {
         </Form.Item>
         <Form.Item
           name="phoneNumber"
-          label="Número de telefono"
+          label="Número de teléfono"
           rules={[
             {
               required: true,

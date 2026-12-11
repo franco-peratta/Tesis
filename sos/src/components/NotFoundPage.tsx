@@ -15,7 +15,7 @@ export const NotFoundPage = (props: Props) => {
         <NotFoundImage height="75%" width="75%" />
         <br></br>
         <Title level={2}>
-          No hemos encontrado la pagina que estas buscando
+          No encontramos la página que está buscando
         </Title>
         <br></br>
 

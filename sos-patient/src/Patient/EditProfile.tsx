@@ -56,7 +56,7 @@ export const EditProfile = () => {
 				dob: values.dob.format("YYYY-MM-DD")
 			} as Patient
 			await updatePatient(newPatient)
-			successNotification("Exito", "Se ha actualizado el perfil correctamente")
+			successNotification("Perfil actualizado", "Los cambios se guardaron correctamente")
 			navigate("/profile")
 		} catch (err) {
 			// Si faltan campos, el formulario ya los marca.
@@ -117,7 +117,7 @@ export const EditProfile = () => {
 					<Input prefix={<IdcardOutlined />} placeholder="DNI" />
 				</Form.Item>
 				<Form.Item
-					label="Número de telefono"
+					label="Número de teléfono"
 					name="phoneNumber"
 					rules={[
 						{ required: false, message: "Ingrese su teléfono" },

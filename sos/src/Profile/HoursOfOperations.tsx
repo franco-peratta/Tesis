@@ -151,9 +151,9 @@ type DaysObject = {
 const days: DaysObject[] = [
   { key: "monday", label: "Lunes" },
   { key: "tuesday", label: "Martes" },
-  { key: "wednesday", label: "Miercoles" },
+  { key: "wednesday", label: "Miércoles" },
   { key: "thursday", label: "Jueves" },
   { key: "friday", label: "Viernes" },
-  { key: "saturday", label: "Sabado" },
+  { key: "saturday", label: "Sábado" },
   { key: "sunday", label: "Domingo" }
 ]

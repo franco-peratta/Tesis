@@ -1,4 +1,5 @@
-import { Button } from "antd"
+import { Button, Space } from "antd"
+import { LockOutlined } from "@ant-design/icons"
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { Bubble } from "../components/Bubble"
@@ -9,12 +10,19 @@ import { HoursOfOperations } from "./HoursOfOperations"
 import { ProfileForm } from "./ProfileForm"
 import { Provider, Shifts } from "./Model"
 import { errorNotification, successNotification } from "../Notification"
+import { useAuth } from "../Auth/useAuth"
+import { ChangePasswordModal } from "./ChangePasswordModal"
 
 export const Profile = () => {
   const { id } = useParams()
   const [user, setUser] = useState<Provider>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const { user: sessionUser } = useAuth()
+  // El admin también entra a este perfil para editar a un médico, pero la
+  // contraseña solo la puede cambiar su dueño (el backend exige requireSelf).
+  const isOwnProfile = String(sessionUser?.id) === id
 
   const fetchUser = () => {
     if (!id) return
@@ -71,13 +79,23 @@ export const Profile = () => {
       <ProfileForm user={user} setUser={setUser} />
       <HoursOfOperations user={user} setShifts={setShifts} />
 
-      <Button
-        style={{ display: "block", marginLeft: "auto", marginRight: "0" }}
-        type="primary"
-        onClick={handleSave}
-      >
-        Guardar
-      </Button>
+      <Space style={{ display: "flex", justifyContent: "flex-end" }}>
+        {isOwnProfile && (
+          <Button icon={<LockOutlined />} onClick={() => setPasswordOpen(true)}>
+            Cambiar contraseña
+          </Button>
+        )}
+        <Button type="primary" onClick={handleSave}>
+          Guardar
+        </Button>
+      </Space>
+      {isOwnProfile && (
+        <ChangePasswordModal
+          userId={id}
+          open={passwordOpen}
+          onClose={() => setPasswordOpen(false)}
+        />
+      )}
     </Bubble>
   )
 }

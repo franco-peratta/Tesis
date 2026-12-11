@@ -5,7 +5,7 @@ const PLACEMENT: NotificationPlacement = "topRight"
 
 export const infoNotification = (description: string) => {
   notification.info({
-    message: "Atencion",
+    message: "Atención",
     description,
     placement: PLACEMENT
   })
@@ -13,7 +13,7 @@ export const infoNotification = (description: string) => {
 
 export const successNotification = (description: string) => {
   notification.success({
-    message: "Exito",
+    message: "Éxito",
     description,
     placement: PLACEMENT
   })

@@ -140,7 +140,7 @@ export const LoginPage = () => {
               loading={loading}
               style={{ marginTop: "1em", height: "3em", width: "100%" }}
             >
-              Iniciar Sesion
+              Iniciar sesión
             </Button>
           </Form.Item>
         </Form>
