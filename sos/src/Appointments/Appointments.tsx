@@ -32,16 +32,26 @@ import { Bubble } from "../components/Bubble"
 import {
   changeAppointmentStatusById,
   getAppointments,
-  getUpcomingAppointmentsByProviderId
+  getAppointmentsByProviderId
 } from "./Handler"
 import { ReassignModal } from "./ReassignModal"
 import { Loader } from "../components/Loader"
 import { errorNotification, infoNotification } from "../Notification"
 import { ErrorState } from "../components/ErrorState"
-import { Appointment, statusColorMapping } from "./model"
+import { Appointment, AppointmentStatus, statusColorMapping } from "./model"
 import { useAuth } from "../Auth/useAuth"
 
 const { Title, Text } = Typography
+
+const statusFilterOptions: { value: AppointmentStatus; label: string }[] = [
+  { value: "espera", label: "En espera" },
+  { value: "en_progreso", label: "En progreso" },
+  { value: "terminado", label: "Terminados" },
+  { value: "cancelado", label: "Cancelados" }
+]
+// Por defecto se ven los turnos pendientes, como antes de agregar el filtro.
+const defaultStatuses: AppointmentStatus[] = ["espera", "en_progreso"]
+const isActive = (status: AppointmentStatus) => defaultStatuses.includes(status)
 
 export const Appointments = () => {
   const navigate = useNavigate()
@@ -55,6 +65,7 @@ export const Appointments = () => {
   const [isSmallScreen, setIsSmallScreen] = useState(false)
   const [reassigning, setReassigning] = useState<Appointment>()
   const [loadError, setLoadError] = useState<string>()
+  const [statuses, setStatuses] = useState<AppointmentStatus[]>(defaultStatuses)
 
   const lastPanelChange = useRef<number>(0);
 
@@ -65,13 +76,10 @@ export const Appointments = () => {
     return () => window.removeEventListener("resize", checkMobile)
   }, [setIsSmallScreen])
 
-  // El administrador ve los turnos próximos de todos los médicos.
+  // Se traen todos los turnos (el administrador, los de todos los médicos) y
+  // el filtro por estado se aplica en la pantalla.
   const reload = useCallback(() => {
-    const request = isAdmin
-      ? getAppointments().then(({ data }) => ({
-          data: data.filter((app) => ["espera", "en_progreso"].includes(app.status))
-        }))
-      : getUpcomingAppointmentsByProviderId(user.id)
+    const request = isAdmin ? getAppointments() : getAppointmentsByProviderId(user.id)
 
     setLoadError(undefined)
     return request
@@ -98,18 +106,30 @@ export const Appointments = () => {
     )
 
   const hasDateFilter = view === "list" && (fromDate || toDate)
-  const emptyText = hasDateFilter
-    ? "No hay turnos pendientes en las fechas seleccionadas"
-    : isAdmin
-      ? "Ningún médico tiene turnos pendientes"
-      : "No tenés turnos pendientes"
+  const onlyPending =
+    statuses.length === defaultStatuses.length && defaultStatuses.every((st) => statuses.includes(st))
+  const emptyText = !statuses.length
+    ? "Elija al menos un estado para ver turnos"
+    : hasDateFilter || !onlyPending
+      ? "No hay turnos con los filtros seleccionados"
+      : isAdmin
+        ? "Ningún médico tiene turnos pendientes"
+        : "No tenés turnos pendientes"
 
-  const filteredAppointments = appointments.filter((app) => {
-    const appDate = moment(app.date)
-    if (view === "list" && fromDate && appDate.isBefore(fromDate, "day")) return false
-    if (view === "list" && toDate && appDate.isAfter(toDate, "day")) return false
-    return true
-  })
+  const toggleStatus = (status: AppointmentStatus) =>
+    setStatuses((prev) =>
+      prev.includes(status) ? prev.filter((st) => st !== status) : [...prev, status]
+    )
+
+  const filteredAppointments = appointments
+    .filter((app) => {
+      if (!statuses.includes(app.status)) return false
+      const appDate = moment(app.date)
+      if (view === "list" && fromDate && appDate.isBefore(fromDate, "day")) return false
+      if (view === "list" && toDate && appDate.isAfter(toDate, "day")) return false
+      return true
+    })
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
 
   const dateCellRender = (value: Moment) => {
     const dailyAppointments = filteredAppointments.filter((app) =>
@@ -147,7 +167,7 @@ export const Appointments = () => {
   return (
     <Bubble>
       <div className="flex--space-between" style={{ marginBottom: 16 }}>
-        <Title>{isAdmin ? "Turnos pendientes de todos los médicos" : "Turnos pendientes"}</Title>
+        <Title>{isAdmin ? "Turnos de todos los médicos" : "Turnos"}</Title>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <Segmented
             options={[
@@ -170,8 +190,17 @@ export const Appointments = () => {
         </div>
       </div>
 
-      <Space style={{ marginBottom: 16 }}>
+      <Space style={{ marginBottom: 16 }} wrap>
         <FilterOutlined style={{ marginRight: 4 }} />
+        {statusFilterOptions.map(({ value, label }) => (
+          <Button
+            key={value}
+            type={statuses.includes(value) ? "primary" : "default"}
+            onClick={() => toggleStatus(value)}
+          >
+            {label}
+          </Button>
+        ))}
         <DatePicker
           placeholder="Desde"
           value={fromDate}
@@ -188,8 +217,8 @@ export const Appointments = () => {
           onClick={() => {
             setFromDate(null)
             setToDate(null)
+            setStatuses(defaultStatuses)
           }}
-          disabled={view === "calendar"}
         >
           Limpiar filtros
         </Button>
@@ -266,12 +295,14 @@ export const Appointments = () => {
                           {app.status.split("_").join(" ").toLocaleUpperCase()}
                         </Tag>
 
+                        {/* Un turno terminado o cancelado ya no admite acciones. */}
+                        {isActive(app.status) && (
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: "16px", marginTop: "8px" }}>
                           <Popconfirm
                             placement="top"
                             title="¿Está seguro que desea cancelar el turno?"
                             onConfirm={() => {
-                              changeAppointmentStatusById(app.id, "cancelado")
+                              return changeAppointmentStatusById(app.id, "cancelado")
                                 .then(() => {
                                   infoNotification("Turno cancelado")
                                   reload()
@@ -301,7 +332,7 @@ export const Appointments = () => {
                                 placement="top"
                                 title="¿Marcar el turno como terminado?"
                                 onConfirm={() => {
-                                  changeAppointmentStatusById(app.id, "terminado")
+                                  return changeAppointmentStatusById(app.id, "terminado")
                                     .then(() => {
                                       infoNotification("Turno marcado como finalizado")
                                       reload()
@@ -322,21 +353,21 @@ export const Appointments = () => {
                                 title="¿Iniciar la videollamada con el paciente?"
                                 onConfirm={() => {
                                   infoNotification("Iniciando la llamada…")
-                                  changeAppointmentStatusById(app.id, "en_progreso")
+                                  return changeAppointmentStatusById(app.id, "en_progreso")
                                     .then(() => navigate(`/videocall/${app.id}`))
                                     .catch((e) => errorNotification(`No se pudo iniciar la llamada: ${e.message}`))
                                 }}
                                 okText="Sí"
                                 cancelText="No"
-                                disabled={app.status === "terminado"}
                               >
-                                <Button type="primary" icon={<PhoneOutlined />} disabled={app.status === "terminado"}>
+                                <Button type="primary" icon={<PhoneOutlined />}>
                                   Iniciar llamada
                                 </Button>
                               </Popconfirm>
                                 </>
                           )}
                         </div>
+                        )}
                       </div>
                     </Card>
                   </Col>

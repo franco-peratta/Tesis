@@ -49,14 +49,14 @@ export const routes = (
           </RequireAuth>
         }
       />
-      {/* <Route
-      path="/pacientes/editar/:id"
-      element={
-        <RequireAuth>
-          <PatientForm />
-        </RequireAuth>
-      }
-    /> */}
+      <Route
+        path="/pacientes/editar/:id"
+        element={
+          <RequireAuth>
+            <PatientForm />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/pacientes/nuevo"
         element={

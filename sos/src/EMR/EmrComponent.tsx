@@ -70,12 +70,14 @@ const clinicalRecordTemplate = `
 
 interface EMRProps {
     initialMarkdown: string;
-    onSave: (markdown: string) => void;
+    // Si devuelve una promesa, el botón queda en carga hasta que termine.
+    onSave: (markdown: string) => void | Promise<unknown>;
 }
 
 export const EmrComponent: React.FC<EMRProps> = ({ initialMarkdown, onSave }) => {
     const [markdown, setMarkdown] = useState(initialMarkdown);
     const [viewMode, setViewMode] = useState<'preview' | 'edit'>('preview');
+    const [saving, setSaving] = useState(false);
 
     // Vuelve a leer la historia clinica cuando el contenedor la actualiza (por
     // ejemplo, despues de guardar). Sin esto el editor se quedaba con el texto
@@ -140,10 +142,16 @@ export const EmrComponent: React.FC<EMRProps> = ({ initialMarkdown, onSave }) =>
             />
 
             <Button
-                onClick={() => {
+                loading={saving}
+                onClick={async () => {
                     const newMarkdown = markdown.length === 0 ? clinicalRecordTemplate : markdown;
                     setMarkdown(newMarkdown);
-                    onSave(newMarkdown);
+                    setSaving(true);
+                    try {
+                        await onSave(newMarkdown);
+                    } finally {
+                        setSaving(false);
+                    }
                 }}
                 type="primary"
                 size="large"

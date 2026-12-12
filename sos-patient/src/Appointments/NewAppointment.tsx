@@ -302,7 +302,7 @@ export const NewAppointment = () => {
                     type="primary"
                     danger
                     onClick={() => { navigate("/") }}
-                    loading={isLoading}
+                    disabled={isLoading}
                 >
                     Cancelar
                 </Button>
