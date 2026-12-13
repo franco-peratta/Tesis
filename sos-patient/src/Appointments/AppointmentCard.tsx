@@ -80,7 +80,7 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 				</div>
 				<div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
 					<Text strong style={{ fontSize: 16 }}>
-						{capitalize(day.format("dddd D [de] MMMM"))}
+						{capitalize(day.format("dddd D [de] MMMM [de] YYYY"))}
 					</Text>
 					<div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
 						<Tag color={info.color} style={{ margin: 0 }}>{info.label}</Tag>
