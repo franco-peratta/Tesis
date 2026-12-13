@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events'
-import { loginRateLimit } from '../middlewares/rateLimit'
+import { loginRateLimit, requestRateLimit } from '../middlewares/rateLimit'
 
 const makeRes = () => {
   const res: any = new EventEmitter()
@@ -52,5 +52,22 @@ describe('loginRateLimit', () => {
 
     const { next } = attempt(limiter, '1.1.1.1', 200)
     expect(next).toHaveBeenCalled()
+  })
+})
+
+describe('requestRateLimit', () => {
+  it('corta después del máximo de pedidos por IP, sean exitosos o no', () => {
+    const limit = requestRateLimit({ maxRequests: 2, windowMs: 60000 })
+    const req: any = { ip: '1.2.3.4' }
+    const next = jest.fn()
+    limit(req, makeRes(), next)
+    limit(req, makeRes(), next)
+    const res = makeRes()
+    limit(req, res, next)
+    expect(next).toHaveBeenCalledTimes(2)
+    expect(res.status).toHaveBeenCalledWith(429)
+    // Otra IP no se ve afectada.
+    limit({ ip: '5.6.7.8' } as any, makeRes(), next)
+    expect(next).toHaveBeenCalledTimes(3)
   })
 })

@@ -5,12 +5,15 @@ import { Login } from "./Login"
 import { Page } from "./Page"
 import { useAuth } from "../hooks/useAuth"
 import { NewAppointment } from "../Appointments/NewAppointment"
+import { ForgotPassword, ResetPassword } from "./PasswordRecovery"
 
 export const Routing = () => {
 	return (
 		<Routes>
 			<Route element={<Page />}>
 				<Route path="/login" element={<Login />} />
+				<Route path="/recuperar-contrasena" element={<ForgotPassword />} />
+				<Route path="/restablecer-contrasena" element={<ResetPassword />} />
 				<Route
 					path="/"
 					element={

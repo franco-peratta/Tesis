@@ -32,7 +32,7 @@ describe('sendEmail (API HTTP de Brevo)', () => {
   it('envía por HTTPS a Brevo con la clave, el remitente y el HTML armado', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ messageId: 'm1' }) })
 
-    await sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)
+    await expect(sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)).resolves.toBe(true)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0]
@@ -57,12 +57,12 @@ describe('sendEmail (API HTTP de Brevo)', () => {
 
   it('no lanza si Brevo responde con error', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401, text: async () => 'unauthorized' })
-    await expect(sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)).resolves.toBeUndefined()
+    await expect(sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)).resolves.toBe(false)
   })
 
   it('no lanza si falla la conexión', async () => {
     fetchMock.mockRejectedValue(new Error('network down'))
-    await expect(sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)).resolves.toBeUndefined()
+    await expect(sendEmail('ana@ejemplo.com', 'Su turno', 'appointment_created', data)).resolves.toBe(false)
   })
 })
 

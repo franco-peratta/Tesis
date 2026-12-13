@@ -8,7 +8,8 @@ const BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 const emailTemplateMapping = {
 	test: "test_template.html",
 	appointment_created: "appointment_created.html",
-	reminder: "test_template.html"
+	appointment_reminder: "appointment_reminder.html",
+	password_reset: "password_reset.html"
 }
 
 type EmailType = keyof typeof emailTemplateMapping
@@ -33,20 +34,21 @@ export const renderTemplate = (type: EmailType, data: Record<string, unknown> = 
 }
 
 /**
- * Envía un mail. No lanza errores: si falla, lo deja en el log, porque el aviso
- * por mail no debe impedir la acción que lo disparó (por ejemplo, crear un turno).
+ * Envía un mail y devuelve si salió. No lanza errores: si falla, lo deja en el
+ * log, porque el aviso por mail no debe impedir la acción que lo disparó (por
+ * ejemplo, crear un turno).
  */
 export async function sendEmail(
 	to: string,
 	subject: string,
 	type: EmailType = "test",
 	data: Record<string, unknown> = {}
-) {
+): Promise<boolean> {
 	const apiKey = process.env.BREVO_API_KEY
 	const sender = process.env.EMAIL_ADDRESS
 	if (!apiKey || !sender) {
 		console.warn("Mail no enviado: faltan BREVO_API_KEY o EMAIL_ADDRESS.")
-		return
+		return false
 	}
 
 	try {
@@ -66,10 +68,12 @@ export async function sendEmail(
 		})
 		if (!res.ok) {
 			console.error(`Error enviando el mail (${res.status}):`, await res.text())
-			return
+			return false
 		}
 		console.log("Mail enviado:", (await res.json()).messageId)
+		return true
 	} catch (error) {
 		console.error("Error enviando el mail:", error)
+		return false
 	}
 }
