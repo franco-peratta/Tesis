@@ -17,13 +17,11 @@ Lista única de pendientes del proyecto: código, producción e informe.
 
 ## APPS
 
-- [ ] Los mails no salen en producción: el plan gratis de Render bloquea los
-      puertos SMTP (25, 465, 587) desde septiembre de 2025, y Gmail da
-      "Connection timeout". Opciones: enviar por la API HTTP de un proveedor
-      (Brevo: plan gratis, sin dominio propio) o pasar Render a un plan pago.
-      De paso, corregir el mail de turno creado: asunto en inglés, falta la
-      hora, el botón va directo a Jitsi en vez de a la app, pie en inglés con
-      support@example.com, "esta agendada" sin tilde.
+- [ ] Mails por Brevo (rama `feat/botones-loading`): el código ya envía por la
+      API HTTP de Brevo. Falta: crear la cuenta en Brevo, verificar el
+      remitente, generar la clave y cargar `BREVO_API_KEY` y `EMAIL_ADDRESS`
+      en `sos-back/.env` y en Render (y borrar `EMAIL_PASSWORD`). Después,
+      probar que llegue el mail al crear un turno.
 - [ ] Videollamada (app del paciente): Jitsi le pide una contraseña al
       paciente. La app del médico protege la sala con el DNI del paciente
       (`sos/src/Videocall/Component.jsx`), pero la app del paciente abre

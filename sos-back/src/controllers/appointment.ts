@@ -436,6 +436,21 @@ type Shifts = {
 	}
 }
 
+/** "2026-12-15" -> "lunes 15 de diciembre de 2026". */
+export const formatDateEs = (date: string) => {
+	const [y, m, d] = date.split("-").map(Number)
+	if (!y || !m || !d) return date
+	return new Intl.DateTimeFormat("es-AR", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC"
+	})
+		.format(new Date(Date.UTC(y, m - 1, d)))
+		.replace(",", "")
+}
+
 const sendAppointmentCreationEmail = async (appointment: Appointment) => {
 	const patient = await prisma.patient.findUnique({
 		where: {
@@ -459,15 +474,16 @@ const sendAppointmentCreationEmail = async (appointment: Appointment) => {
 		}
 	})
 	if (patient && patient.user?.email) {
-		sendEmail(
-			patient.user?.email,
-			"Appointment created",
+		await sendEmail(
+			patient.user.email,
+			"Su turno en Salud Online Solidaria",
 			"appointment_created",
 			{
 				nombre: patient.name,
-				medico: provider?.name || "Desconocido",
-				fecha: appointment.date,
-				appointment_id: appointment.id
+				medico: provider?.name || "su médico",
+				fecha: formatDateEs(appointment.date),
+				hora: appointment.time,
+				app_url: process.env.PATIENT_APP_URL || "https://tesis-7gu6.vercel.app"
 			}
 		)
 	} else {
