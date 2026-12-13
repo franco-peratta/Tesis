@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { sortAppointments } from '../Appointments/utils'
+import dayjs from 'dayjs'
+import { canJoin, relativeDay, sortAppointments } from '../Appointments/utils'
 import { formatDob } from '../Patient/utils'
 
 const a = (date: string, time: string, status: string) => ({ date, time, status })
@@ -40,5 +41,24 @@ describe('formatDob', () => {
 
   it('returns unknown values unchanged', () => {
     expect(formatDob('sin dato')).toBe('sin dato')
+  })
+})
+
+describe('relativeDay y canJoin', () => {
+  const today = dayjs('2026-12-13')
+
+  it('dice Hoy, Mañana o En N días solo para la próxima semana', () => {
+    expect(relativeDay('2026-12-13', today)).toBe('Hoy')
+    expect(relativeDay('2026-12-14', today)).toBe('Mañana')
+    expect(relativeDay('2026-12-17', today)).toBe('En 4 días')
+    expect(relativeDay('2026-12-25', today)).toBeUndefined()
+    expect(relativeDay('2026-12-10', today)).toBeUndefined()
+  })
+
+  it('deja entrar a la llamada el día del turno o si el médico ya la empezó', () => {
+    expect(canJoin({ date: '2026-12-13', status: 'espera' }, today)).toBe(true)
+    expect(canJoin({ date: '2026-12-20', status: 'espera' }, today)).toBe(false)
+    expect(canJoin({ date: '2026-12-20', status: 'en_progreso' }, today)).toBe(true)
+    expect(canJoin({ date: '2026-12-13', status: 'cancelado' }, today)).toBe(false)
   })
 })

@@ -1,17 +1,17 @@
 import { Dispatch, SetStateAction } from "react"
-import { Card, Popconfirm, Tag, Typography } from "antd"
+import { Button, Card, Popconfirm, Tag, Typography } from "antd"
 import dayjs from "dayjs"
-import 'dayjs/locale/es'
-import customParseFormat from 'dayjs/plugin/customParseFormat'
-import { CloseOutlined, MedicineBoxOutlined, PhoneOutlined } from "@ant-design/icons"
+import "dayjs/locale/es"
+import customParseFormat from "dayjs/plugin/customParseFormat"
+import { ClockCircleOutlined, MedicineBoxOutlined, VideoCameraOutlined } from "@ant-design/icons"
 import { type Appointment } from "./model"
 import { updateAppointmentStatus } from "./handler"
 import { useNotifications } from "../hooks/useNotifications"
+import { canJoin, isActive, relativeDay, statusInfo } from "./utils"
 
 dayjs.extend(customParseFormat)
 
-const { Text, Title } = Typography
-const { Meta } = Card
+const { Text } = Typography
 
 interface Props {
 	appointment: Appointment
@@ -22,125 +22,117 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 	const { id, status, date, time, provider } = appointment
 	const { successNotification, errorNotification } = useNotifications()
 
-	const handleCancelClick = async () => {
-		try {
-			await updateAppointmentStatus(appointment.id, "cancelado")
-			setAppointments((prev) => {
-				const newStatus = [...prev]
-				const i = prev.findIndex((appointment) => appointment.id === id)
-				newStatus[i].status = "cancelado"
-				return newStatus
-			})
-			successNotification(
-				"Turno cancelado",
-				"Se ha cancelado el turno correctamente",
-				"topRight"
-			)
-		} catch (error) {
-			errorNotification(
-				"No se pudo cancelar el turno",
-				(error as Error).message,
-				"topRight"
-			)
-		}
-	}
-
-	const handleJoinClick = async () => {
-		try {
-			await updateAppointmentStatus(appointment.id, "en_progreso")
-			setAppointments((prev) =>
-				prev.map((a) => (a.id === id ? { ...a, status: "en_progreso" } : a))
-			)
-		} catch {
-			// No impide entrar a la llamada: solo no se actualiza el estado.
-		}
-		window.open(
-			`https://meet.jit.si/${id}`,
-			"_blank",
-			"noopener,noreferrer"
+	const setStatus = (newStatus: Appointment["status"]) =>
+		setAppointments((prev) =>
+			prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
 		)
+
+	// Devuelve la promesa para que la confirmación muestre el spinner.
+	const handleCancel = () =>
+		updateAppointmentStatus(id, "cancelado")
+			.then(() => {
+				setStatus("cancelado")
+				successNotification("Turno cancelado", "Se canceló el turno.", "topRight")
+			})
+			.catch((error: Error) =>
+				errorNotification("No se pudo cancelar el turno", error.message, "topRight")
+			)
+
+	const handleJoin = () => {
+		// Se abre primero, dentro del clic: si se espera al servidor, el
+		// navegador puede bloquear la ventana nueva.
+		window.open(`https://meet.jit.si/${id}`, "_blank", "noopener,noreferrer")
+		if (status === "espera")
+			updateAppointmentStatus(id, "en_progreso")
+				.then(() => setStatus("en_progreso"))
+				// No impide entrar a la llamada: solo no se actualiza el estado.
+				.catch(() => undefined)
 	}
 
-	const datetime = dayjs(`${date} ${time}`, 'YYYY-MM-DD HH:mm')
-		.locale('es')
-		.format('dddd D [de] MMMM [-] HH:mm')
-
-
-	const Description = () => (
-		<div>
-			<Tag style={{ fontSize: "1em" }} color={statusColorMapping[status]}>
-				{status.split("_").join(" ").toLocaleUpperCase()}
-			</Tag>
-			<br />
-			<br />
-			<div style={{ display: "flex", gap: "0.5em", paddingLeft: "0em" }}>
-				<MedicineBoxOutlined />
-				<Title level={5} style={{ margin: 0 }}>Dr/a {provider?.name}</Title>
-			</div>
-		</div>
-	)
-
-	// Un turno cancelado o terminado no admite acciones.
-	const isActive = status === "espera" || status === "en_progreso"
-
-	const actions = !isActive ? [] : [
-		<Popconfirm
-			placement="top"
-			title={"¿Cancelar el turno?"}
-			onConfirm={handleCancelClick}
-			okText="Sí"
-			cancelText="No"
-		>
-			<CloseOutlined key="cancel" />
-		</Popconfirm>,
-		<Popconfirm
-			placement="top"
-			title={"¿Unirse a la videollamada?"}
-			onConfirm={handleJoinClick}
-			okText="Sí"
-			cancelText="No"
-		>
-			<PhoneOutlined key="call" />
-		</Popconfirm>,
-	]
+	const day = dayjs(date, "YYYY-MM-DD").locale("es")
+	const active = isActive(appointment)
+	const relative = active ? relativeDay(date) : undefined
+	const info = statusInfo[status] ?? { label: status, color: "default" }
+	const joinable = canJoin(appointment)
+	const isPast = day.isBefore(dayjs(), "day")
 
 	return (
-		<Card key={id} style={{ width: "100%" }} actions={actions}>
-			<Meta
-				title={datetime.charAt(0).toUpperCase() + datetime.slice(1)}
-				description={<Description />}
-			/>
+		<Card
+			size="small"
+			style={{ borderRadius: 12, opacity: active ? 1 : 0.85 }}
+			styles={{ body: { padding: 16 } }}
+		>
+			<div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+				<div
+					aria-hidden
+					style={{
+						flex: "0 0 64px",
+						textAlign: "center",
+						borderRadius: 10,
+						padding: "6px 0",
+						background: active ? "#e6f4ff" : "#f5f5f5",
+						color: active ? "#0958d9" : "#8c8c8c"
+					}}
+				>
+					<div style={{ fontSize: 12, textTransform: "uppercase" }}>{day.format("ddd").replace(".", "")}</div>
+					<div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>{day.format("D")}</div>
+					<div style={{ fontSize: 12, textTransform: "uppercase" }}>{day.format("MMM")}</div>
+				</div>
+				<div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+					<Text strong style={{ fontSize: 16 }}>
+						{capitalize(day.format("dddd D [de] MMMM"))}
+					</Text>
+					<div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+						<Tag color={info.color} style={{ margin: 0 }}>{info.label}</Tag>
+						{relative && <Tag color="processing" style={{ margin: 0 }}>{relative}</Tag>}
+					</div>
+					<div style={{ marginTop: 6 }}>
+						<Text type="secondary">
+							<ClockCircleOutlined /> {time} hs
+						</Text>
+					</div>
+					<div style={{ marginTop: 2 }}>
+						<Text type="secondary">
+							<MedicineBoxOutlined /> {provider?.name ?? "Médico sin asignar"}
+						</Text>
+					</div>
+				</div>
+			</div>
+
+			{active && (
+				<div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+					{joinable ? (
+						<Button
+							type="primary"
+							size="large"
+							icon={<VideoCameraOutlined />}
+							onClick={handleJoin}
+							style={{ flex: "1 1 100%" }}
+						>
+							Unirse a la videollamada
+						</Button>
+					) : (
+						<Text type="secondary" style={{ flex: "1 1 160px", fontSize: 13, textAlign: "left" }}>
+							{isPast
+								? "La fecha ya pasó. Si no se atendió, puede cancelarlo y pedir otro."
+								: "Podrá unirse a la videollamada el día del turno."}
+						</Text>
+					)}
+					<Popconfirm
+						title="¿Cancelar el turno?"
+						description="El médico verá que no va a asistir."
+						onConfirm={handleCancel}
+						okText="Sí, cancelar"
+						cancelText="No"
+					>
+						<Button danger type={joinable ? "text" : "default"} style={{ marginLeft: "auto" }}>
+							Cancelar turno
+						</Button>
+					</Popconfirm>
+				</div>
+			)}
 		</Card>
 	)
 }
 
-export const statusColorMapping = {
-	espera: "blue",
-	en_progreso: "yellow",
-	terminado: "green",
-	cancelado: "red"
-}
-
-
-// return (
-// 	<Card title={`Turno #${id}`} style={{ border: "1px solid #ccc" }}>
-// 		<Paragraph>Estado: {formatStatusName(status)}</Paragraph>
-// 		<Paragraph>Fecha: {date}</Paragraph>
-// 		<Paragraph>Hora: {time}</Paragraph>
-// 		<Paragraph>Médico: {provider.name}</Paragraph>
-// 		<Button
-// 			type="primary"
-// 			onClick={handleJoinClick}
-// 			style={{ marginRight: 8 }}
-// 			disabled={status === "cancelado"}
-// 		>
-// 			Unirse
-// 		</Button>
-// 		<Button
-// 			onClick={handleCancelClick}
-// 			disabled={status === "cancelado" || status === "terminado"}
-// 		>
-// 			Cancelar
-// 		</Button>
-// 	</Card>
-// )
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
