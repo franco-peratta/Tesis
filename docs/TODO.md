@@ -29,7 +29,18 @@ Lista única de pendientes del proyecto: código, producción e informe.
       `meet.jit.si` en otra pestaña sin pasársela ni avisarle. Opciones:
       embeber la llamada en la app del paciente y pasar el DNI por detrás
       (recomendada), sacar la contraseña o avisarle que es su DNI. Mientras
-      tanto, el mail del turno ya avisa que la contraseña es el DNI.
+      tanto, el mail del turno y la pantalla de turnos avisan que la
+      contraseña es el DNI.
+
+- [ ] Activar el recordatorio diario en producción (el código ya está):
+      generar un valor largo y aleatorio y cargarlo como `CRON_SECRET` en
+      las variables de Render y como secreto `CRON_SECRET` del repositorio
+      en GitHub (Settings → Secrets and variables → Actions). Después,
+      correrlo a mano una vez desde la pestaña Actions ("Recordatorios de
+      turnos" → Run workflow) y ver que responda 200. GitHub pausa las tareas
+      programadas tras 60 días sin commits en el repositorio.
+- [ ] Probar en producción la recuperación de contraseña con una cuenta de
+      paciente propia (necesita `BREVO_API_KEY` cargada en Render).
 - [ ] Guía rápida de uso integrada en la app del médico, para quienes tienen
       menos familiaridad con la tecnología. (Pospuesta.)
 - [ ] Paginar los listados de pacientes y turnos. Toca backend y frontend.
@@ -141,7 +152,15 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       pacientes desde la app del médico (sin email ni contraseña; el detalle
       ahora muestra el teléfono) y filtro por estado en la pantalla de Turnos.
 - [x] Mails de turnos por la API HTTP de Brevo en lugar de Gmail por SMTP,
-      que Render gratis bloquea; texto del mail corregido (PR #14).
+      que Render gratis bloquea; texto del mail corregido (PR #14). El mail
+      avisa que la contraseña de la videollamada es el DNI.
+- [x] Pantalla de turnos del paciente rediseñada: pestañas de próximos y
+      anteriores, tarjetas más claras, botones con texto, unirse solo el día
+      del turno y aviso de la contraseña.
+- [x] Recordatorio por mail el día anterior al turno, disparado una vez por
+      día por GitHub Actions (Render se duerme y un temporizador interno no
+      correría), y recuperación de contraseña por mail para pacientes, con
+      enlace de un solo uso que vence en una hora.
 
 ### Informe — consistencia informe ↔ código
 

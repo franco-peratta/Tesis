@@ -42,3 +42,34 @@ export function loginRateLimit({
 		next()
 	}
 }
+
+/**
+ * Límite de pedidos por IP, cuente o no como fallido. Para rutas que mandan
+ * mails o prueban enlaces (recuperar la contraseña): sin esto alguien podía
+ * llenar de mails la casilla de otra persona o probar enlaces sin freno.
+ */
+export function requestRateLimit({
+	maxRequests = 5,
+	windowMs = 15 * 60 * 1000
+} = {}) {
+	const requests = new Map<string, { count: number; resetAt: number }>()
+
+	return (req: Request, res: Response, next: NextFunction) => {
+		const key = req.ip || "unknown"
+		const now = Date.now()
+		let entry = requests.get(key)
+
+		if (!entry || entry.resetAt <= now) {
+			entry = { count: 0, resetAt: now + windowMs }
+			requests.set(key, entry)
+		}
+		if (entry.count >= maxRequests) {
+			res.setHeader("Retry-After", Math.ceil((entry.resetAt - now) / 1000))
+			return res
+				.status(429)
+				.send({ error: "Demasiados intentos. Probá de nuevo en unos minutos." })
+		}
+		entry.count++
+		next()
+	}
+}

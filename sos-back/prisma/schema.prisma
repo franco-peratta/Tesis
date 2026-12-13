@@ -11,13 +11,14 @@ datasource db {
 }
 
 model User {
-  id         Int       @id @default(autoincrement())
-  email      String    @unique
-  password   String
-  role       String
-  created_at DateTime  @default(now())
-  patient    Patient?
-  provider   Provider?
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique
+  password            String
+  role                String
+  created_at          DateTime             @default(now())
+  patient             Patient?
+  provider            Provider?
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Patient {
@@ -43,14 +44,27 @@ model Provider {
 }
 
 model Appointment {
-  id         String   @id @default(uuid())
-  status     String   @default("espera")
-  date       String
-  time       String
-  duration   Int      @default(30)
+  id             String    @id @default(uuid())
+  status         String    @default("espera")
+  date           String
+  time           String
+  duration       Int       @default(30)
+  created_at     DateTime  @default(now())
+  patient        Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId      Int
+  provider       Provider  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  providerId     Int
+  // Cuándo se mandó el recordatorio del día anterior (null: todavía no).
+  reminderSentAt DateTime?
+}
+
+// Enlaces para restablecer la contraseña. Se guarda el hash del token, nunca
+// el token: quien lea la base no puede usarlos.
+model PasswordResetToken {
+  id         Int      @id @default(autoincrement())
+  tokenHash  String   @unique
+  expiresAt  DateTime
   created_at DateTime @default(now())
-  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  patientId  Int
-  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  providerId Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
 }

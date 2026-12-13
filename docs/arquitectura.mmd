@@ -16,7 +16,7 @@ flowchart TB
     end
 
     JITSI["<b>Jitsi Meet</b> · meet.jit.si<br/>(videollamadas)"]
-    MAIL["<b>Brevo</b> · API HTTP<br/>(emails de confirmación de turnos)"]
+    MAIL["<b>Brevo</b> · API HTTP<br/>(emails de turnos y<br/>recuperación de contraseña)"]
     GH["<b>GitHub</b><br/>control de versiones y<br/>despliegue continuo"]
 
     P --> AppP
@@ -32,6 +32,7 @@ flowchart TB
 
     GH -. despliegue .-> VERCEL
     GH -. despliegue .-> RENDER
+    GH -. "recordatorios diarios<br/>(GitHub Actions)" .-> API
 
     style VERCEL fill:#f5f9ff,stroke:#4a90d9
     style RENDER fill:#f5fff7,stroke:#46a758

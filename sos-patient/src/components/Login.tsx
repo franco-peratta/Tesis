@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Button, Form, Input, Layout, Image, Typography } from "antd"
 import { http } from "../http"
 import { useAuth } from "../hooks/useAuth"
-import { useNavigate, Navigate } from "react-router-dom"
+import { useNavigate, Navigate, Link as RouterLink } from "react-router-dom"
 import { useNotifications } from "../hooks/useNotifications"
 
 const { Text, Link } = Typography
@@ -264,7 +264,10 @@ export const Login = () => {
 							<br />
 							{mode === "login" && (
 								<>
-									<Text>No tiene cuenta? </Text>
+									<RouterLink to="/recuperar-contrasena">¿Olvidó su contraseña?</RouterLink>
+									<br />
+									<br />
+									<Text>¿No tiene cuenta? </Text>
 									<Link
 										onClick={() => {
 											setMode("register")

@@ -54,12 +54,17 @@ sos-back/
 │   │   ├── index.ts                # email service (Brevo HTTP API)
 │   │   └── templates/
 │   │       ├── appointment_created.html
+│   │       ├── appointment_reminder.html
+│   │       ├── password_reset.html
 │   │       └── test_template.html
+│   ├── jobs/
+│   │   └── reminders.ts            # Day-before appointment reminders
 │   ├── routes/
 │   │   ├── index.ts                # Mounts /api/v1
 │   │   └── v1/
 │   │       ├── index.ts            # Aggregates routes, applies auth middleware
-│   │       ├── auth.ts             # Public: /auth/login, /auth/register
+│   │       ├── auth.ts             # Public: login, register, password recovery
+│   │       ├── jobs.ts             # Scheduled tasks, protected by CRON_SECRET
 │   │       ├── user.ts             # CRUD /user
 │   │       ├── patient.ts          # CRUD /patient
 │   │       ├── provider.ts         # CRUD /provider
@@ -78,7 +83,8 @@ sos-back/
 │   │   ├── user.ts
 │   │   ├── patient.ts
 │   │   ├── provider.ts
-│   │   └── appointment.ts
+│   │   ├── appointment.ts
+│   │   └── passwordReset.ts
 │   └── types/
 │       └── express/index.d.ts      # Extends Express Request with `user`
 ├── package.json
@@ -145,8 +151,13 @@ PORT=3000
 # Without these two variables no email is sent (a warning is logged).
 BREVO_API_KEY=your-brevo-api-key
 EMAIL_ADDRESS=sender@example.com
-# Link in the appointment email (patient app)
+# Link in the appointment emails and in the password recovery link (patient app)
 PATIENT_APP_URL=https://tesis-7gu6.vercel.app
+
+# Shared secret for scheduled tasks (POST /jobs/reminders). The same value goes
+# in the CRON_SECRET secret of the GitHub repository. Without it the route
+# answers 503.
+CRON_SECRET=a-long-random-string
 
 # Initial password for patients created by a provider (that form does not ask
 # for one). Required: patient creation fails without it.
@@ -238,7 +249,19 @@ Has many `Appointment` (cascade delete).
 | duration   | Int      | Minutes (default: 30)                        |
 | patientId  | Int      | FK → Patient (cascade delete)                |
 | providerId | Int      | FK → Provider (cascade delete)               |
+| reminderSentAt | DateTime? | When the day-before reminder was sent (null: not yet) |
 | created_at | DateTime |                                              |
+
+---
+
+#### `PasswordResetToken`
+| Field      | Type     | Notes                                           |
+|------------|----------|-------------------------------------------------|
+| id         | Int      | PK                                              |
+| tokenHash  | String   | Unique. SHA-256 of the token; the token itself is never stored |
+| expiresAt  | DateTime | 60 minutes after the request                    |
+| userId     | Int      | FK → User (cascade delete)                      |
+| created_at | DateTime |                                                 |
 
 ---
 
@@ -253,6 +276,15 @@ Has many `Appointment` (cascade delete).
 |--------|-------------------|-----------------------------------|-------------------|
 | POST   | `/auth/login`     | `{ email, password, role }`       | Login, returns JWT|
 | POST   | `/auth/register`  | `{ name, email, password, ... }`  | Register account  |
+| POST   | `/auth/forgot-password` | `{ email }` | Emails a recovery link (patients only). Same answer whether or not the email exists. 5 requests per IP every 15 min |
+| POST   | `/auth/reset-password`  | `{ token, password }` | Sets a new password with the emailed token. The link works once. 10 requests per IP every 15 min |
+
+### Jobs
+Not called by the apps: a GitHub Actions workflow (`.github/workflows/recordatorios.yml`) calls it once a day at 10:00 Argentina time. Requires `Authorization: Bearer <CRON_SECRET>`.
+
+| Method | Endpoint          | Description |
+|--------|-------------------|-------------|
+| POST   | `/jobs/reminders` | Emails a reminder for every pending appointment of the next day (Argentina date) that has none yet. Returns `{ date, pending, sent }` |
 
 **Login response:** `{ token, user: { id, email } }`
 
@@ -376,12 +408,24 @@ Sent on appointment creation through the **Brevo HTTP API** (`POST https://api.b
 
 SMTP (nodemailer + Gmail) was replaced because Render's free plan blocks outbound SMTP ports (25, 465, 587) since September 2025: every send failed with `Connection timeout`. The API key is read from `BREVO_API_KEY` and the sender from `EMAIL_ADDRESS`, which must be verified in Brevo. A failed send is logged and never blocks the action that triggered it.
 
-**Template variables in `appointment_created.html`:**
+| Email | Template | When |
+|-------|----------|------|
+| Appointment created | `appointment_created.html` | When an appointment is created |
+| Reminder | `appointment_reminder.html` | The day before, through `POST /jobs/reminders` |
+| Password recovery | `password_reset.html` | `POST /auth/forgot-password` |
+
+**Reminders.** Render's free plan suspends the service when it has no traffic, so a timer inside the server would not run. A GitHub Actions workflow calls `POST /jobs/reminders` every day; the first request may take up to a minute while Render wakes up, so it retries. Each reminded appointment is marked (`reminderSentAt`), so repeated calls do not resend; a failed send leaves it unmarked for the next run. GitHub disables scheduled workflows after 60 days without commits in the repository.
+
+**Password recovery.** Only for patients (providers are managed by the admin). The link carries a random 32-byte token; the database keeps only its SHA-256 hash, valid for 60 minutes and for a single use. Requesting a new link deletes the previous ones.
+
+**Template variables in `appointment_created.html` and `appointment_reminder.html`:**
 - `{{nombre}}` — Patient name
 - `{{medico}}` — Provider name
 - `{{fecha}}` — Appointment date, in Spanish (e.g. "martes 15 de diciembre de 2026")
 - `{{hora}}` — Appointment time (HH:mm)
 - `{{app_url}}` — Patient app URL (`PATIENT_APP_URL`)
+
+**Template variables in `password_reset.html`:** `{{link}}` (recovery link) and `{{minutos}}` (validity).
 
 ---
 
