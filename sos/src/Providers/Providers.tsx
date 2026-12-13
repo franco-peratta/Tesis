@@ -61,14 +61,13 @@ export const Providers = () => {
     }
   }
 
-  const handleDelete = (provider: Provider) => {
+  const handleDelete = (provider: Provider) =>
     deleteProvider(provider.id)
       .then(() => {
         successNotification(`Se dio de baja a ${provider.name}`)
         fetchProviders()
       })
       .catch((e) => errorNotification(e.message))
-  }
 
   const columns = [
     { title: "Nombre", dataIndex: "name", key: "name" },

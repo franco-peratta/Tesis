@@ -1,7 +1,9 @@
-import nodemailer from "nodemailer"
 import fs from "fs"
 
-const emailAddress = process.env.EMAIL_ADDRESS
+// Los mails salen por la API HTTP de Brevo y no por SMTP: desde septiembre de
+// 2025 el plan gratis de Render bloquea los puertos SMTP (25, 465 y 587), y
+// Gmail respondía "Connection timeout". La API usa HTTPS (puerto 443).
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 const emailTemplateMapping = {
 	test: "test_template.html",
@@ -22,48 +24,52 @@ const escapeHtml = (value: unknown) =>
 		.replace(/"/g, "&quot;")
 		.replace(/'/g, "&#39;")
 
-// Create a Nodemailer transporter
-const transporter = nodemailer.createTransport({
-	service: "Gmail",
-	auth: {
-		user: emailAddress,
-		pass: process.env.EMAIL_PASSWORD
-	}
-})
+export const renderTemplate = (type: EmailType, data: Record<string, unknown> = {}) => {
+	let html = fs.readFileSync(`src/email/templates/${emailTemplateMapping[type]}`, "utf-8")
+	Object.keys(data).forEach((key) => {
+		html = html.split(`{{${key}}}`).join(escapeHtml(data[key]))
+	})
+	return html
+}
 
-// Function to send the email
-export function sendEmail(
+/**
+ * Envía un mail. No lanza errores: si falla, lo deja en el log, porque el aviso
+ * por mail no debe impedir la acción que lo disparó (por ejemplo, crear un turno).
+ */
+export async function sendEmail(
 	to: string,
 	subject: string,
 	type: EmailType = "test",
-	data: any = {}
+	data: Record<string, unknown> = {}
 ) {
-	// Read the HTML template file and convert it to a string
-	let emailTemplate = fs.readFileSync(
-		`src/email/templates/${emailTemplateMapping[type]}`,
-		"utf-8"
-	)
+	const apiKey = process.env.BREVO_API_KEY
+	const sender = process.env.EMAIL_ADDRESS
+	if (!apiKey || !sender) {
+		console.warn("Mail no enviado: faltan BREVO_API_KEY o EMAIL_ADDRESS.")
+		return
+	}
 
-	if (data) {
-		Object.keys(data).forEach((key) => {
-			emailTemplate = emailTemplate
-				.split(`{{${key}}}`)
-				.join(escapeHtml(data[key]))
+	try {
+		const res = await fetch(BREVO_URL, {
+			method: "POST",
+			headers: {
+				"api-key": apiKey,
+				"Content-Type": "application/json",
+				Accept: "application/json"
+			},
+			body: JSON.stringify({
+				sender: { email: sender, name: "Salud Online Solidaria" },
+				to: [{ email: to }],
+				subject,
+				htmlContent: renderTemplate(type, data)
+			})
 		})
-	}
-
-	const mailOptions = {
-		from: emailAddress,
-		to,
-		subject,
-		html: emailTemplate
-	}
-
-	transporter.sendMail(mailOptions, (error, info) => {
-		if (error) {
-			console.error("Error sending email: ", error)
-		} else {
-			console.log("Email sent: ", info.response)
+		if (!res.ok) {
+			console.error(`Error enviando el mail (${res.status}):`, await res.text())
+			return
 		}
-	})
+		console.log("Mail enviado:", (await res.json()).messageId)
+	} catch (error) {
+		console.error("Error enviando el mail:", error)
+	}
 }

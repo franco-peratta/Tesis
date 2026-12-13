@@ -25,6 +25,7 @@ export const EditProfile = () => {
 	const { user } = useAuth()
 	const [form] = Form.useForm<ProfileFormData>()
 	const [patient, setPatient] = useState<Patient>()
+	const [saving, setSaving] = useState(false)
 	const [errors, _setErrors] = useState<Record<string, string>>({})
 	const navigate = useNavigate()
 	const { successNotification, errorNotification } = useNotifications()
@@ -48,6 +49,7 @@ export const EditProfile = () => {
 	}, [form, user])
 
 	const handleSubmit = async () => {
+		setSaving(true)
 		try {
 			const values = await form.validateFields()
 			const newPatient = {
@@ -62,6 +64,8 @@ export const EditProfile = () => {
 			// Si faltan campos, el formulario ya los marca.
 			if (err instanceof Error)
 				errorNotification("No se pudo actualizar el perfil", err.message)
+		} finally {
+			setSaving(false)
 		}
 	}
 
@@ -151,7 +155,7 @@ export const EditProfile = () => {
 						>
 							Cancelar
 						</Button>
-						<Button type="primary" htmlType="submit" size="large">
+						<Button type="primary" htmlType="submit" size="large" loading={saving}>
 							Guardar
 						</Button>
 					</div>

@@ -88,7 +88,7 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 			placement="top"
 			title={"¿Cancelar el turno?"}
 			onConfirm={handleCancelClick}
-			okText="Si"
+			okText="Sí"
 			cancelText="No"
 		>
 			<CloseOutlined key="cancel" />
@@ -97,7 +97,7 @@ export const AppointmentCard = ({ appointment, setAppointments }: Props) => {
 			placement="top"
 			title={"¿Unirse a la videollamada?"}
 			onConfirm={handleJoinClick}
-			okText="Si"
+			okText="Sí"
 			cancelText="No"
 		>
 			<PhoneOutlined key="call" />

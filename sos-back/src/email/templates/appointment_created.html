@@ -73,21 +73,25 @@
 		<!-- Company logo -->
 		<div class="logo">
 			<img src="https://saludonlinesolidaria.com/wp-content/uploads/2021/01/logo-cortado.fw_-150x87.png"
-				alt="Company Logo" />
+				alt="Salud Online Solidaria" />
 		</div>
 
 		<!-- Email content -->
 		<div class="content">
 			<h1>Hola {{nombre}},</h1>
 			<p>
-				Le informamos que su turno con {{medico}} ha sido creado con éxito.
+				Le informamos que se agendó su turno con {{medico}}.
 			</p>
-			<p>La fecha de su turno esta agendada para el {{fecha}}</p>
+			<p>Su turno es el {{fecha}} a las {{hora}}.</p>
+			<p>
+				A esa hora, ingrese a la app de Salud Online Solidaria y toque el ícono
+				del teléfono en el turno para unirse a la videollamada.
+			</p>
 
-			<!-- Appointment link -->
-			<a href="https://meet.jit.si/{{appointment_id}}" class="appointment-link" target="_blank"
+			<!-- Enlace a la app del paciente -->
+			<a href="{{app_url}}" class="appointment-link" target="_blank"
 				rel="noopener noreferrer">
-				Para conectarse a su turno, haga click en este enlace.
+				Ver mis turnos
 			</a>
 
 			<p>Muchas gracias,</p>
@@ -97,8 +101,7 @@
 		<!-- Footer -->
 		<div class="footer">
 			<p>
-				If you have any questions or need further assistance, please contact
-				us at support@example.com.
+				Si no puede asistir, puede cancelar el turno desde la app.
 			</p>
 		</div>
 	</div>

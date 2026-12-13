@@ -19,6 +19,7 @@ export const Profile = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
   const { user: sessionUser } = useAuth()
   // El admin también entra a este perfil para editar a un médico, pero la
   // contraseña solo la puede cambiar su dueño (el backend exige requireSelf).
@@ -58,6 +59,7 @@ export const Profile = () => {
     )
 
   const handleSave = () => {
+    setSaving(true)
     updateUserProfile(id, user)
       .then(() => {
         successNotification("El perfil se guardó correctamente")
@@ -66,6 +68,7 @@ export const Profile = () => {
       .catch((e) => {
         errorNotification(`No se pudo guardar el perfil: ${e.message}`)
       })
+      .finally(() => setSaving(false))
   }
 
   const setShifts = (shifts: Shifts) => {
@@ -85,7 +88,7 @@ export const Profile = () => {
             Cambiar contraseña
           </Button>
         )}
-        <Button type="primary" onClick={handleSave}>
+        <Button type="primary" onClick={handleSave} loading={saving}>
           Guardar
         </Button>
       </Space>

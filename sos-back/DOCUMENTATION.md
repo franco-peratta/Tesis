@@ -29,7 +29,7 @@ REST API backend for the **Salud Online Solidaria (SOS)** telemedicine platform.
 | ORM             | Prisma                      | 6.7.0    |
 | Database        | SQLite                      | (via Prisma) |
 | Auth            | jsonwebtoken + bcrypt        | 9.0.0 / 5.1.0 |
-| Email           | nodemailer (Gmail SMTP)     | 6.9.4    |
+| Email           | Brevo HTTP API (fetch)      | v3       |
 | Logging         | morgan                      | 1.10.0   |
 | Body parsing    | body-parser                 | 1.20.1   |
 | Dev server      | nodemon + ts-node           | 2.0.20 / 10.9.1 |
@@ -51,7 +51,7 @@ sos-back/
 │   ├── middlewares/
 │   │   └── auth.ts                 # JWT verification middleware
 │   ├── email/
-│   │   ├── index.ts                # nodemailer email service
+│   │   ├── index.ts                # email service (Brevo HTTP API)
 │   │   └── templates/
 │   │       ├── appointment_created.html
 │   │       └── test_template.html
@@ -141,9 +141,12 @@ JWT_EXPIRATION='3h'
 HOST=localhost
 PORT=3000
 
-# Email (use a Gmail App Password)
-EMAIL_ADDRESS=your-gmail@gmail.com
-EMAIL_PASSWORD=your-app-password
+# Email (Brevo HTTP API). EMAIL_ADDRESS must be a sender verified in Brevo.
+# Without these two variables no email is sent (a warning is logged).
+BREVO_API_KEY=your-brevo-api-key
+EMAIL_ADDRESS=sender@example.com
+# Link in the appointment email (patient app)
+PATIENT_APP_URL=https://tesis-7gu6.vercel.app
 
 # Initial password for patients created by a provider (that form does not ask
 # for one). Required: patient creation fails without it.
@@ -339,8 +342,8 @@ POST /appointment { patientId, providerId, date, time, duration }
   → sendAppointmentCreationEmail()
       → fetch patient + provider names
       → load appointment_created.html template
-      → replace {{nombre}}, {{medico}}, {{fecha}}, {{appointment_id}}
-      → send via Gmail SMTP
+      → replace {{nombre}}, {{medico}}, {{fecha}}, {{hora}}, {{app_url}}
+      → POST https://api.brevo.com/v3/smtp/email
   → return appointment
 ```
 
@@ -369,15 +372,16 @@ GET /stats
 
 ## Email Notifications
 
-Sent on appointment creation via **nodemailer** (Gmail SMTP).
+Sent on appointment creation through the **Brevo HTTP API** (`POST https://api.brevo.com/v3/smtp/email`, HTTPS on port 443).
 
-Credentials are read from `EMAIL_ADDRESS` and `EMAIL_PASSWORD` environment variables (use a Gmail App Password).
+SMTP (nodemailer + Gmail) was replaced because Render's free plan blocks outbound SMTP ports (25, 465, 587) since September 2025: every send failed with `Connection timeout`. The API key is read from `BREVO_API_KEY` and the sender from `EMAIL_ADDRESS`, which must be verified in Brevo. A failed send is logged and never blocks the action that triggered it.
 
 **Template variables in `appointment_created.html`:**
 - `{{nombre}}` — Patient name
 - `{{medico}}` — Provider name
-- `{{fecha}}` — Appointment date
-- `{{appointment_id}}` — Appointment UUID
+- `{{fecha}}` — Appointment date, in Spanish (e.g. "martes 15 de diciembre de 2026")
+- `{{hora}}` — Appointment time (HH:mm)
+- `{{app_url}}` — Patient app URL (`PATIENT_APP_URL`)
 
 ---
 

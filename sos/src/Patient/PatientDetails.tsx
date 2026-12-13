@@ -10,7 +10,8 @@ import {
   CalendarOutlined,
   IdcardOutlined,
   MailOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  EditOutlined
 } from "@ant-design/icons"
 import { PatientWithAppointments } from "./model"
 import { statusColorMapping } from "../Appointments/model"
@@ -19,7 +20,7 @@ import { Loader } from "../components/Loader"
 import { ErrorState } from "../components/ErrorState"
 import { deletePatient, getPatientByIdWithAppointments } from "./Handler"
 import { useAuth } from "../Auth/useAuth"
-import { toPatients } from "./routes"
+import { toPatients, toPatientsEdit } from "./routes"
 import { errorNotification, successNotification } from "../Notification"
 import { updateEMR } from "../EMR/Handler"
 import {
@@ -73,7 +74,7 @@ export const PatientDetails = () => {
   }
 
   const changeEmr = (emr: string) => {
-    updateEMR(patient.id, emr)
+    return updateEMR(patient.id, emr)
       .then((res) => {
         const newEmr = res.data.emr
         setPatient({ ...patient, emr: newEmr })
@@ -89,6 +90,9 @@ export const PatientDetails = () => {
       <div className="flex--space-between">
         <Title>{patient.name}</Title>
         <Space size="large">
+          <Button icon={<EditOutlined />} onClick={() => navigate(toPatientsEdit(patient.id))}>
+            Editar
+          </Button>
           {isAdmin && (
             <Popconfirm
               title="¿Dar de baja al paciente? Se borran su historia clínica y sus turnos, y no se puede deshacer."
@@ -211,6 +215,12 @@ const Details = ({
             <strong>Fecha de nacimiento:</strong> {formatDob(patient.dob)}
           </Text>
         </div>
+        <div className="flex items-center gap-2">
+          <PhoneOutlined style={{ marginRight: "0.5em" }} />
+          <Text>
+            <strong>Teléfono:</strong> {patient.phoneNumber || "Sin cargar"}
+          </Text>
+        </div>
       </div>
       <Divider style={{ margin: '2em 0' }} />
       <div className="flex--space-between">
@@ -265,7 +275,7 @@ const Details = ({
             if (isActive && (isOwn || isAdmin)) {
               actions.push(<Popconfirm
                 placement="top"
-                title={"Cancelar turno?"}
+                title={"¿Cancelar el turno?"}
                 onConfirm={async () => {
                   try {
                     await changeAppointmentStatusById(app.id, "cancelado")
@@ -274,7 +284,7 @@ const Details = ({
                     errorNotification(`No se pudo cancelar el turno: ${(err as Error).message}`)
                   }
                 }}
-                okText="Si"
+                okText="Sí"
                 cancelText="No"
               >
                 <CloseOutlined key="cancel" />
@@ -293,7 +303,7 @@ const Details = ({
                     errorNotification(`No se pudo finalizar el turno: ${(err as Error).message}`)
                   }
                 }}
-                okText="Si"
+                okText="Sí"
                 cancelText="No"
               >
                 <CheckOutlined key="check" />
@@ -304,13 +314,12 @@ const Details = ({
               actions.push(<Popconfirm
                 placement="top"
                 title={"¿Iniciar la videollamada?"}
-                onConfirm={() => {
+                onConfirm={() =>
                   changeAppointmentStatusById(app.id, "en_progreso")
                     .then(() => navigate(`/videocall/${app.id}`))
                     .catch((e) => errorNotification(`No se pudo iniciar la llamada: ${e.message}`))
-
-                }}
-                okText="Si"
+                }
+                okText="Sí"
                 cancelText="No"
               >
                 <PhoneOutlined key="call" />

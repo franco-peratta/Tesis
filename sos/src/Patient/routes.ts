@@ -1,3 +1,4 @@
 export const toPatientsCreate = () => "/pacientes/nuevo"
-export const toPatientsEdit = (id: string) => `/pacientes/editar/:${id}`
+export const toPatientsEdit = (id: string | number) => `/pacientes/editar/${id}`
+export const toPatientDetails = (id: string | number) => `/pacientes/${id}`
 export const toPatients = () => "/pacientes"

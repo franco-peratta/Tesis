@@ -17,6 +17,17 @@ Lista única de pendientes del proyecto: código, producción e informe.
 
 ## APPS
 
+- [ ] Mails por Brevo (rama `feat/botones-loading`): el código ya envía por la
+      API HTTP de Brevo. Falta: crear la cuenta en Brevo, verificar el
+      remitente, generar la clave y cargar `BREVO_API_KEY` y `EMAIL_ADDRESS`
+      en `sos-back/.env` y en Render (y borrar `EMAIL_PASSWORD`). Después,
+      probar que llegue el mail al crear un turno.
+- [ ] Videollamada (app del paciente): Jitsi le pide una contraseña al
+      paciente. La app del médico protege la sala con el DNI del paciente
+      (`sos/src/Videocall/Component.jsx`), pero la app del paciente abre
+      `meet.jit.si` en otra pestaña sin pasársela ni avisarle. Opciones:
+      embeber la llamada en la app del paciente y pasar el DNI por detrás
+      (recomendada), sacar la contraseña o avisarle que es su DNI.
 - [ ] Guía rápida de uso integrada en la app del médico, para quienes tienen
       menos familiaridad con la tecnología. (Pospuesta.)
 - [ ] Paginar los listados de pacientes y turnos. Toca backend y frontend.
@@ -41,6 +52,10 @@ Lista única de pendientes del proyecto: código, producción e informe.
 ## INFORME
 
 Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
+
+- [ ] Incluir la prueba en vivo con la Dra. Camila Aguirre
+      ([prueba-camila-aguirre.md](prueba-camila-aguirre.md)): hallazgos,
+      causas y los PR que los resuelvan.
 
 ### Contenido visual (comentarios del tutor)
 
@@ -115,6 +130,11 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       login y descripción de las capturas (PR #11). Con el cambio desde el
       perfil (paciente y médico) el tema de contraseñas se considera resuelto;
       la recuperación por email queda fuera del alcance.
+- [x] Hallazgos de la prueba con la Dra. Camila Aguirre (rama
+      `feat/botones-loading`): spinner y bloqueo en los botones que esperan al
+      servidor (ambas apps), edición de pacientes desde la app del médico (sin
+      email ni contraseña; el detalle ahora muestra el teléfono) y filtro por
+      estado en la pantalla de Turnos.
 
 ### Informe — consistencia informe ↔ código
 
