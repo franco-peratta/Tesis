@@ -125,7 +125,8 @@ npm start
 |-----------------|-------------------------|--------------------------------------|
 | `start`         | `nodemon app.ts`        | Dev server with auto-reload          |
 | `build`         | `tsc`                   | Compile TypeScript → JavaScript      |
-| `build-render`  | `npm install && tsc`    | Install + build (used for deployment)|
+| `postinstall`   | `prisma generate`       | Regenerates the Prisma client after every install, so a schema change never builds against a stale client |
+| `build-render`  | `npm install && prisma generate && tsc` | Install + build (used for deployment)|
 | `migrate`       | `prisma db push`        | Sync schema → SQLite file            |
 | `prettier`      | `prettier --write .`    | Format all files                     |
 
