@@ -17,11 +17,12 @@ Lista única de pendientes del proyecto: código, producción e informe.
 
 ## APPS
 
-- [ ] Mails por Brevo (rama `feat/botones-loading`): el código ya envía por la
-      API HTTP de Brevo. Falta: crear la cuenta en Brevo, verificar el
-      remitente, generar la clave y cargar `BREVO_API_KEY` y `EMAIL_ADDRESS`
-      en `sos-back/.env` y en Render (y borrar `EMAIL_PASSWORD`). Después,
-      probar que llegue el mail al crear un turno.
+- [ ] Mails por Brevo en producción. El código está en main (PR #14) y la
+      clave ya está en `sos-back/.env`; un envío real desde local salió bien.
+      Falta: cargar `BREVO_API_KEY` en Render (y borrar `EMAIL_PASSWORD`),
+      crear un turno en producción y ver que llegue el mail. Después, generar
+      una clave nueva en Brevo y borrar la actual, porque quedó escrita en un
+      chat.
 - [ ] Videollamada (app del paciente): Jitsi le pide una contraseña al
       paciente. La app del médico protege la sala con el DNI del paciente
       (`sos/src/Videocall/Component.jsx`), pero la app del paciente abre
@@ -56,11 +57,15 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
 - [ ] Incluir la prueba en vivo con la Dra. Camila Aguirre
       ([prueba-camila-aguirre.md](prueba-camila-aguirre.md)): hallazgos,
       causas y los PR que los resuelvan.
+- [ ] Caso de prueba CA-10: dice que el mail de confirmación llega, pero en
+      producción no llegaba hasta el cambio a Brevo. Volver a probarlo en
+      producción y corregir el resultado.
 
 ### Contenido visual (comentarios del tutor)
 
-- [ ] Insertar la imagen del diagrama de arquitectura en el Google Doc (archivo
-      listo en `docs/arquitectura.png`; en el `.md` ya está referenciada).
+- [ ] Insertar la imagen del diagrama de arquitectura en el Google Doc. Usar la
+      versión actual, con Brevo y sin dominios: `docs/arquitectura.png` (en el
+      `.md` ya está referenciada).
 - [ ] Insertar las capturas de pantalla y su descripción. Están en
       `docs/capturas/`, con un `README.md` que explica para qué sirve cada
       pantalla.
@@ -130,11 +135,12 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       login y descripción de las capturas (PR #11). Con el cambio desde el
       perfil (paciente y médico) el tema de contraseñas se considera resuelto;
       la recuperación por email queda fuera del alcance.
-- [x] Hallazgos de la prueba con la Dra. Camila Aguirre (rama
-      `feat/botones-loading`): spinner y bloqueo en los botones que esperan al
-      servidor (ambas apps), edición de pacientes desde la app del médico (sin
-      email ni contraseña; el detalle ahora muestra el teléfono) y filtro por
-      estado en la pantalla de Turnos.
+- [x] Hallazgos de la prueba con la Dra. Camila Aguirre (PR #14): spinner y
+      bloqueo en los botones que esperan al servidor (ambas apps), edición de
+      pacientes desde la app del médico (sin email ni contraseña; el detalle
+      ahora muestra el teléfono) y filtro por estado en la pantalla de Turnos.
+- [x] Mails de turnos por la API HTTP de Brevo en lugar de Gmail por SMTP,
+      que Render gratis bloquea; texto del mail corregido (PR #14).
 
 ### Informe — consistencia informe ↔ código
 
@@ -142,7 +148,8 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       + PlanetScale), con el porqué de la migración
 - [x] Actualizar sección de Hosting: Vercel (frontends) + Render (REST API)
 - [x] Agregar subsección sobre el módulo de notificaciones por email
-      (Nodemailer + Gmail + templates HTML)
+      (Nodemailer + Gmail + templates HTML). Reescrita con el cambio a
+      Brevo y el porqué (PR #14).
 - [x] Actualizar sección de Testing con los tests reales implementados
       (Jest + Supertest, Vitest + Testing Library)
 
@@ -163,4 +170,5 @@ Se escribe al final, cuando estén hechas las pruebas y las entrevistas.
       (limitaciones, viabilidad solidaria)
 - [x] Testing: casos de prueba de aceptación documentados (CA-01 a CA-24)
 - [x] Diagrama de arquitectura: `docs/arquitectura.png` (fuente:
-      `docs/arquitectura.mmd`)
+      `docs/arquitectura.mmd`). Con Brevo en lugar de Gmail y sin dominios,
+      que todavía pueden cambiar.
