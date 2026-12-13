@@ -47,7 +47,7 @@ El administrador usa la misma app que los médicos, con permisos adicionales.
 |---|---|---|
 | `paciente/01-login.png` | Inicio de sesión | El paciente ingresa con su email y contraseña. |
 | `paciente/02-registro.png` | Registro | Alta de una cuenta nueva: nombre, DNI, fecha de nacimiento, teléfono, email y contraseña, que se pide dos veces para evitar errores de tipeo. |
-| `paciente/03-turnos.png` | Mis turnos | Turnos del paciente, con los activos primero y luego el historial. En los activos puede cancelar el turno o unirse a la videollamada; los terminados y cancelados no tienen acciones. |
+| `paciente/03-turnos.png` | Mis turnos | Turnos del paciente en dos pestañas: próximos (en espera o en curso) y anteriores (terminados o cancelados). Cada turno muestra la fecha destacada, el estado, la hora y el médico, y avisa si es hoy, mañana o en pocos días. El día del turno aparece el botón para unirse a la videollamada, con el aviso de que la contraseña es el DNI; antes, solo se puede cancelar. |
 | `paciente/04-turno-nuevo.png` | Pedir turno | El paciente elige el especialista, y el calendario le muestra solo los días disponibles. Después elige el horario entre los libres. Al confirmar recibe un email con los datos del turno. |
 | `paciente/05-perfil.png` | Perfil | Datos personales del paciente, con accesos para editarlos y para cambiar la contraseña. |
 | `paciente/06-editar-perfil.png` | Editar perfil | Corrección de los datos personales. |
