@@ -28,7 +28,8 @@ Lista única de pendientes del proyecto: código, producción e informe.
       (`sos/src/Videocall/Component.jsx`), pero la app del paciente abre
       `meet.jit.si` en otra pestaña sin pasársela ni avisarle. Opciones:
       embeber la llamada en la app del paciente y pasar el DNI por detrás
-      (recomendada), sacar la contraseña o avisarle que es su DNI.
+      (recomendada), sacar la contraseña o avisarle que es su DNI. Mientras
+      tanto, el mail del turno ya avisa que la contraseña es el DNI.
 - [ ] Guía rápida de uso integrada en la app del médico, para quienes tienen
       menos familiaridad con la tecnología. (Pospuesta.)
 - [ ] Paginar los listados de pacientes y turnos. Toca backend y frontend.

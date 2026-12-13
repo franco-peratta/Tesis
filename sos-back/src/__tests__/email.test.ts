@@ -46,6 +46,7 @@ describe('sendEmail (API HTTP de Brevo)', () => {
     expect(body.htmlContent).toContain('martes, 15 de diciembre de 2026')
     expect(body.htmlContent).toContain('10:30')
     expect(body.htmlContent).toContain('https://app.ejemplo.com')
+    expect(body.htmlContent).toMatch(/contraseña, ingrese su número de\s+DNI/)
   })
 
   it('no intenta enviar si falta la clave de Brevo', async () => {

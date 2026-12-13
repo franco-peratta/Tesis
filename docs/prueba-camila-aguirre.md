@@ -28,7 +28,7 @@ Fue la primera prueba con una médica real, antes de distribuir la encuesta. Sur
 | 1 | Resuelto en el PR #14: botón "Editar" en el detalle del paciente (nombre, DNI, teléfono y fecha de nacimiento; el email y la contraseña no se tocan). |
 | 2 | Resuelto en el PR #14: spinner y bloqueo de clics repetidos en ambas apps. |
 | 3 | Resuelto en el PR #14: los mails salen por la API HTTP de Brevo (HTTPS) y el texto del mail se corrigió. Probado con un envío real desde local; falta cargar la clave en Render y probarlo en producción. |
-| 4 | Pendiente. |
+| 4 | Mitigado: el mail del turno avisa que, si la videollamada pide contraseña, es el DNI del paciente. La solución de fondo sigue pendiente. |
 | 5 | Resuelto en el PR #14: filtro por estado (en espera, en progreso, terminados, cancelados). |
 
 Los pendientes están en [TODO.md](TODO.md), sección APPS. Al mergear, reemplazar la rama por el número de PR.
