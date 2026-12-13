@@ -25,10 +25,10 @@ Fue la primera prueba con una médica real, antes de distribuir la encuesta. Sur
 
 | # | Estado |
 |---|---|
-| 1 | Resuelto en la rama `feat/botones-loading`: botón "Editar" en el detalle del paciente (nombre, DNI, teléfono y fecha de nacimiento; el email y la contraseña no se tocan). |
-| 2 | Resuelto en la rama `feat/botones-loading`: spinner y bloqueo de clics repetidos en ambas apps. |
-| 3 | Código listo en la rama `feat/botones-loading`: los mails salen por la API HTTP de Brevo (HTTPS) y el texto del mail se corrigió. Falta cargar la clave de Brevo en Render y probarlo. |
+| 1 | Resuelto en el PR #14: botón "Editar" en el detalle del paciente (nombre, DNI, teléfono y fecha de nacimiento; el email y la contraseña no se tocan). |
+| 2 | Resuelto en el PR #14: spinner y bloqueo de clics repetidos en ambas apps. |
+| 3 | Resuelto en el PR #14: los mails salen por la API HTTP de Brevo (HTTPS) y el texto del mail se corrigió. Probado con un envío real desde local; falta cargar la clave en Render y probarlo en producción. |
 | 4 | Pendiente. |
-| 5 | Resuelto en la rama `feat/botones-loading`: filtro por estado (en espera, en progreso, terminados, cancelados). |
+| 5 | Resuelto en el PR #14: filtro por estado (en espera, en progreso, terminados, cancelados). |
 
 Los pendientes están en [TODO.md](TODO.md), sección APPS. Al mergear, reemplazar la rama por el número de PR.
