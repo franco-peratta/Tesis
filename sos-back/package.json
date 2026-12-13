@@ -9,7 +9,8 @@
 	"scripts": {
 		"start": "nodemon app.ts",
 		"build": "tsc --project tsconfig.json",
-		"build-render": "npm i && tsc --project tsconfig.json",
+		"postinstall": "prisma generate",
+		"build-render": "npm i && prisma generate && tsc --project tsconfig.json",
 		"test": "jest",
 		"prettier": "prettier --write .",
 		"migrate": "prisma db push"
